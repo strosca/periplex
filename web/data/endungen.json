@@ -1,0 +1,232 @@
+{
+  "_hinweis": "Handgepflegte Erklärungen zu Ortsnamen-Endungen. 'muster' listet alle Eingaben, bei denen der Text erscheint; das erste Muster wird als Vorschlag angeboten. Ortsnamenkunde kennt viele Ausnahmen – die Texte beschreiben den Regelfall.",
+  "endungen": [
+    {
+      "muster": [
+        "-ingen"
+      ],
+      "titel": "Bei den Leuten des …",
+      "text": "-ingen hängt meist an einem Personennamen und bedeutet „bei den Leuten des …“: Sigmaringen ist der Ort der Leute eines Sigmar. Die Namen stammen überwiegend aus der frühen Landnahmezeit (etwa 5. bis 7. Jahrhundert) und häufen sich im alemannischen Südwesten."
+    },
+    {
+      "muster": [
+        "-ing"
+      ],
+      "titel": "Die bairische Schwester von -ingen",
+      "text": "-ing ist die bairische Form von -ingen: „bei den Leuten des …“. Freising, Erding oder Straubing gehören zu den ältesten Siedlungsnamen Altbayerns. Entsprechend dicht stehen sie zwischen Donau, Isar und Inn."
+    },
+    {
+      "muster": [
+        "-heim"
+      ],
+      "titel": "Zuhause der Franken",
+      "text": "-heim bedeutet schlicht „Wohnstätte“. Die Endung gilt als typisch für die fränkische Besiedlung des frühen Mittelalters und ist am Oberrhein, in Rheinhessen und der Pfalz besonders dicht – oft mit einem Personennamen davor (Mannheim, Rüdesheim)."
+    },
+    {
+      "muster": [
+        "-hausen"
+      ],
+      "titel": "Bei den Häusern",
+      "text": "-hausen ist ein erstarrter Dativ Plural: „bei den Häusern“. Viele dieser Orte entstanden in der Ausbauzeit des 7. bis 9. Jahrhunderts, als von den Altsiedlungen aus neues Land erschlossen wurde. Schwerpunkte liegen in Hessen, Thüringen, Westfalen und Schwaben."
+    },
+    {
+      "muster": [
+        "-dorf"
+      ],
+      "titel": "Das Allerweltswort",
+      "text": "-dorf ist über fast ganz Deutschland verbreitet und über viele Jahrhunderte produktiv geblieben. Im Osten tragen es besonders viele Gründungen der hochmittelalterlichen Ostsiedlung, häufig mit dem Namen des Ortsgründers davor."
+    },
+    {
+      "muster": [
+        "-itz",
+        "-witz",
+        "-nitz"
+      ],
+      "titel": "Slawisches Erbe",
+      "text": "-itz geht auf slawische Endungen wie -ica oder -ici zurück, -witz meist auf -ovici („die Leute des …“). Solche Namen markieren das Gebiet östlich von Elbe und Saale, das im frühen Mittelalter slawisch besiedelt war – besonders dicht in Sachsen."
+    },
+    {
+      "muster": [
+        "-ow"
+      ],
+      "titel": "Das w bleibt stumm",
+      "text": "-ow ist eine slawische Endung, die Besitz oder Zugehörigkeit anzeigt (Güstrow, Teltow, Treptow). Sie prägt Mecklenburg, Vorpommern und Brandenburg. Gesprochen wird ein langes o, das w ist stumm."
+    },
+    {
+      "muster": [
+        "-rode",
+        "-roda",
+        "-rade"
+      ],
+      "titel": "Wo Wald weichen musste",
+      "text": "-rode, -roda und -rade sind Rodungsnamen: Hier wurde im Hochmittelalter (etwa 10. bis 14. Jahrhundert) Wald gerodet, um Platz für neue Dörfer zu schaffen. Die Namen häufen sich rund um Harz, Thüringer Wald und im hessischen Bergland."
+    },
+    {
+      "muster": [
+        "-reuth",
+        "-reut"
+      ],
+      "titel": "Rodung auf Fränkisch",
+      "text": "-reuth ist die ostfränkisch-bairische Variante der Rodungsnamen (von „reuten“ = roden). Sie steht vor allem in Oberfranken und der Oberpfalz – dort, wo im Hochmittelalter die Mittelgebirge erschlossen wurden. Bayreuth ist das bekannteste Beispiel."
+    },
+    {
+      "muster": [
+        "-rath",
+        "-rad"
+      ],
+      "titel": "Rodung im Rheinland",
+      "text": "-rath ist die rheinische Form der Rodungsnamen. Die Endung konzentriert sich auf das Rheinland zwischen Aachen, Köln und Düsseldorf und stammt überwiegend aus dem hochmittelalterlichen Landesausbau."
+    },
+    {
+      "muster": [
+        "-leben"
+      ],
+      "titel": "Das Erbe des …",
+      "text": "-leben hat nichts mit „leben“ zu tun, sondern geht auf ein altes Wort für „Hinterlassenschaft, Erbe“ zurück – fast immer mit einem Personennamen davor. Die Orte bilden ein auffällig geschlossenes Band vom Thüringer Becken bis in die Magdeburger Börde."
+    },
+    {
+      "muster": [
+        "-stedt"
+      ],
+      "titel": "Stätte im Norden",
+      "text": "-stedt bedeutet „Stätte, Platz“ und ist die norddeutsche Schreibung von -stadt bzw. -stätt. Viele dieser Namen sind sehr alt. Sie häufen sich in Schleswig-Holstein, im östlichen Niedersachsen, in Sachsen-Anhalt und Thüringen."
+    },
+    {
+      "muster": [
+        "-büttel"
+      ],
+      "titel": "Ein Wort, eine Gegend",
+      "text": "-büttel bedeutet etwa „Anwesen, Siedlung“ und kommt fast nur in zwei Gegenden vor: zwischen Braunschweig und Gifhorn sowie rund um Hamburg und an der Unterelbe. Kaum eine Endung ist so eng begrenzt."
+    },
+    {
+      "muster": [
+        "-by"
+      ],
+      "titel": "Dänisch für Dorf",
+      "text": "-by ist das skandinavische Wort für „Dorf, Siedlung“ – dasselbe wie in dänischen Ortsnamen. In Deutschland steht es fast ausschließlich im nördlichen Schleswig-Holstein, vor allem in Angeln und Schwansen."
+    },
+    {
+      "muster": [
+        "-um"
+      ],
+      "titel": "Abgeschliffenes -heim",
+      "text": "-um ist in den meisten Fällen ein verkürztes -heim. Typisch ist es für die friesischen Küstengebiete (Husum, Pilsum, Borkum) und für das Land zwischen Hildesheim und Braunschweig."
+    },
+    {
+      "muster": [
+        "-weiler",
+        "-weil"
+      ],
+      "titel": "Lateinische Wurzel",
+      "text": "-weiler geht auf das spätlateinische villare („Gehöft“) zurück. Die Namen stammen meist aus der fränkischen Ausbauzeit und stehen dicht im Südwesten: in der Pfalz, im Saarland, im Rheinland und in Schwaben."
+    },
+    {
+      "muster": [
+        "-hofen"
+      ],
+      "titel": "Bei den Höfen",
+      "text": "-hofen bedeutet „bei den Höfen“ und ist wie -hausen ein Name der frühmittelalterlichen Ausbauzeit. Die Endung ist vor allem in Bayern und Schwaben zu Hause."
+    },
+    {
+      "muster": [
+        "-hagen"
+      ],
+      "titel": "Eingehegtes Rodeland",
+      "text": "Ein Hagen war ein eingehegtes, gerodetes Stück Land. -hagen-Orte entstanden großteils im 12. bis 14. Jahrhundert als planmäßig angelegte Reihendörfer – besonders dicht in Mecklenburg und Vorpommern sowie im Weserbergland."
+    },
+    {
+      "muster": [
+        "-wang",
+        "-wangen"
+      ],
+      "titel": "Wiese am Hang",
+      "text": "-wang bezeichnet eine Wiese oder ein Stück Weideland, oft in Hanglage. Die Namen gehören zum alemannisch-schwäbischen Raum und stehen besonders dicht im Allgäu."
+    },
+    {
+      "muster": [
+        "-scheid"
+      ],
+      "titel": "Auf der Scheide",
+      "text": "-scheid bezeichnet eine Grenze oder Wasserscheide, oft einen bewaldeten Höhenrücken. Die Endung ist typisch für das Rheinische Schiefergebirge: Bergisches Land, Eifel, Hunsrück und Westerwald."
+    },
+    {
+      "muster": [
+        "-ach"
+      ],
+      "titel": "Am Wasser",
+      "text": "-ach geht häufig auf das althochdeutsche aha („fließendes Wasser“) zurück und benennt Orte an Bächen und Flüssen. Daneben steckt in manchen -ach-Namen eine keltisch-römische Endung (-acum). Verbreitet ist es vor allem im Süden."
+    },
+    {
+      "muster": [
+        "-kirchen"
+      ],
+      "titel": "Bei der Kirche",
+      "text": "-kirchen-Orte sind nach ihrer Kirche benannt, häufig einer frühen Pfarrkirche für das Umland. Schwerpunkte liegen in Altbayern, im Rheinland und im Saarland."
+    },
+    {
+      "muster": [
+        "-bach"
+      ],
+      "titel": "Name vom Gewässer",
+      "text": "Viele Orte heißen einfach wie der Bach, an dem sie liegen. Weil es dafür einen Bach braucht, sind -bach-Orte in den Mittelgebirgen und im Süden viel häufiger als im norddeutschen Flachland – dort heißt es eher -beck oder -bek."
+    },
+    {
+      "muster": [
+        "-beck",
+        "-bek",
+        "-beke"
+      ],
+      "titel": "Bach auf Niederdeutsch",
+      "text": "-beck, -bek und -beke sind die niederdeutschen Formen von -bach. Die Grenze zwischen -bach und -beck zeichnet ziemlich genau die alte Sprachgrenze zwischen Hoch- und Niederdeutsch nach."
+    }
+  ],
+  "entdecken": [
+    {
+      "titel": "Slawisches Erbe im Osten",
+      "q": "-ow, -itz"
+    },
+    {
+      "titel": "Schwaben gegen Bayern",
+      "q": "-ingen, -ing"
+    },
+    {
+      "titel": "Die Sprachgrenze: Bach und Beck",
+      "q": "-bach, -beck"
+    },
+    {
+      "titel": "Rodung in drei Dialekten",
+      "q": "-rode, -reuth, -rath"
+    },
+    {
+      "titel": "Inseln im Fluss",
+      "q": "-werder"
+    },
+    {
+      "titel": "Nur an einer Stelle: -büttel",
+      "q": "-büttel"
+    },
+    {
+      "titel": "Dänisches im Norden",
+      "q": "-by"
+    },
+    {
+      "titel": "Das Band der -leben-Orte",
+      "q": "-leben"
+    },
+    {
+      "titel": "Straßen der DDR",
+      "q": "Karl-Marx-, Thälmann",
+      "art": "strassen"
+    },
+    {
+      "titel": "Twiete, Gasse, Stieg",
+      "q": "-twiete, -gasse, -stieg",
+      "art": "strassen"
+    },
+    {
+      "titel": "Chaussee oder Allee",
+      "q": "-chaussee, -allee",
+      "art": "strassen"
+    }
+  ]
+}

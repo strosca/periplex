@@ -1,0 +1,25 @@
+# systemd-Dienst für die Einwohner-API. Nach /etc/systemd/system/ kopieren.
+[Unit]
+Description=Periplus API (Einwohner im Umkreis)
+After=network.target
+
+[Service]
+User=periplus
+Group=periplus
+WorkingDirectory=/opt/periplus
+Environment=PERIPLUS_DATA=/opt/periplus/data/build
+# leer = das Frontend liefert Caddy aus, nicht die API
+Environment=PERIPLUS_WEB=
+ExecStart=/opt/periplus/.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 2 --no-access-log
+Restart=on-failure
+RestartSec=2
+
+# Absicherung: der Dienst braucht nur Lesezugriff
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target

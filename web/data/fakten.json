@@ -1,0 +1,29 @@
+{
+  "_hinweis": "Handgepflegte Fakten. 'min'/'max' grenzen den Breitengrad (Grad Nord, Süd negativ) ein, für den der Text stimmt. Spezifischere Einträge (höheres 'gewicht') werden zuerst gezeigt.",
+  "breite": [
+    {
+      "min": 53.57,
+      "max": 90,
+      "gewicht": 3,
+      "text": "Du bist nördlicher als ganz China – dessen nördlichster Punkt liegt bei 53,6° N."
+    },
+    {
+      "min": 49.39,
+      "max": 90,
+      "gewicht": 2,
+      "text": "Du bist nördlicher als die gesamten USA ohne Alaska. Ihr nördlichster Punkt liegt bei 49,4° N."
+    },
+    {
+      "min": 45.6,
+      "max": 90,
+      "gewicht": 1,
+      "text": "Ganz Japan liegt südlicher als du – selbst die Nordspitze von Hokkaido (45,5° N)."
+    },
+    {
+      "min": 45.6,
+      "max": 56,
+      "gewicht": 0,
+      "text": "Rom liegt auf der Höhe von Chicago, Neapel auf der von New York. Dass es in Mitteleuropa trotzdem so mild ist, liegt am Nordatlantikstrom."
+    }
+  ]
+}
