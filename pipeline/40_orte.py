@@ -4,7 +4,7 @@ Liest den Deutschland-Extrakt von Geofabrik, behält Punkte mit place=city/town/
 hamlet/suburb/quarter und ordnet jedem Ort über die Ländergrenzen von Natural Earth
 (1:10 Mio.) ein Bundesland zu. Orte außerhalb Deutschlands entfallen dabei.
 
-Ergebnis: web/data/orte.json, spaltenweise und nach Bedeutung sortiert
+Ergebnis: daten/data/orte.json, spaltenweise und nach Bedeutung sortiert
   { "laender": [...16 Namen], "arten": [...],
     "name": [...], "lat": [Grad × 10000], "lon": [Grad × 10000], "art": [Index], "land": [Index],
     "einw": [Einwohner laut OSM, 0 = unbekannt] }

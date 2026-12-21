@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import sys
 import time
@@ -10,13 +11,28 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / "data" / "raw"          # heruntergeladene Rohdaten (nicht im Repo)
-BUILD = ROOT / "data" / "build"      # aufbereitete Daten für die API (nicht im Repo)
-WEB = ROOT / "web"                 # ausgelieferte statische Dateien
-WEB_DATA = WEB / "data"
-WEB_VENDOR = WEB / "vendor"
+
+# daten/: alles, was der Server braucht – dieser eine Ordner kommt auf den Server.
+DATEN = Path(os.environ.get("PERIPLUS_DATEN") or ROOT / "daten")
+BUILD = DATEN / "raster"           # Raster und Listen für die API
+TILES = DATEN / "tiles"            # Basiskarte, Schriften, eigene Kacheln
+WEB_DATA = DATEN / "data"          # erzeugte Daten für das Frontend
+WEB_VENDOR = DATEN / "vendor"      # MapLibre und andere Bibliotheken
+
+# rohdaten/: Downloads und Zwischenstände, bleiben auf dem Rechner mit der Pipeline.
+ROH = ROOT / "rohdaten"
+RAW = ROH / "downloads"
+ZWISCHEN = ROH / "zwischen"
 
 USER_AGENT = "geo-pipeline/1.0"
+
+
+def kurz(path: Path) -> str:
+    """Pfad relativ zum Projekt, wenn möglich (für Ausgaben)."""
+    try:
+        return str(Path(path).resolve().relative_to(ROOT))
+    except ValueError:
+        return str(path)
 
 
 def download(url: str, dest: Path, force: bool = False, leise: bool = False, versuche: int = 4) -> Path:
@@ -38,7 +54,7 @@ def _download(url: str, dest: Path, force: bool = False, leise: bool = False) ->
     """Lädt url nach dest, falls die Datei noch nicht existiert."""
     if dest.exists() and dest.stat().st_size > 0 and not force:
         if not leise:
-            print(f"  vorhanden: {dest.relative_to(ROOT)}")
+            print(f"  vorhanden: {kurz(dest)}")
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".part")
@@ -71,4 +87,4 @@ def write_json(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"  geschrieben: {path.relative_to(ROOT)} ({path.stat().st_size / 1e3:.0f} kB)")
+    print(f"  geschrieben: {kurz(path)} ({path.stat().st_size / 1e3:.0f} kB)")

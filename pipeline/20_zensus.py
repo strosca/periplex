@@ -3,7 +3,7 @@
 Quelle: Statistische Ämter des Bundes und der Länder, Zensus 2022,
 Datenlizenz Deutschland – Namensnennung – Version 2.0.
 
-Ergebnis in data/build/:
+Ergebnis in daten/raster/:
   einwohner.u32   uint32 (little endian), Form (nrows, ncols + 1). Jede Zeile enthält die
                   laufende Summe der Einwohner von West nach Ost, beginnend mit 0. Die
                   Einwohner der Spalten a..b einer Zeile sind damit P[z, b + 1] - P[z, a].
@@ -60,7 +60,7 @@ def main() -> None:
     BUILD.mkdir(parents=True, exist_ok=True)
     out = BUILD / "einwohner.u32"
     prefix.astype("<u4").tofile(out)
-    print(f"  geschrieben: data/build/einwohner.u32 ({out.stat().st_size / 1e6:.0f} MB, {nrows} × {ncols + 1})")
+    print(f"  geschrieben: daten/raster/einwohner.u32 ({out.stat().st_size / 1e6:.0f} MB, {nrows} × {ncols + 1})")
     write_json(BUILD / "einwohner.json", {
         "crs": "EPSG:3035",
         "cell": CELL,

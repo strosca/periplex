@@ -6,7 +6,7 @@ zeichnet dieses Skript die Linien aus 45_netze.py als halbtransparente Rasterkac
 Innerhalb des Ausschnitts wird jede Kachel geschrieben, auch leere – so fragt die
 Karte nie eine fehlende Datei an.
 
-Ergebnis: web/tiles/gleise/{z}/{x}/{y}.png, web/tiles/fluesse/…, web/data/netze.json
+Ergebnis: daten/tiles/gleise/{z}/{x}/{y}.png, daten/tiles/fluesse/…, daten/data/netze.json
 
     python pipeline/47_netzkarten.py      # setzt 45_netze.py voraus
 """
@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import BUILD, WEB, WEB_DATA, write_json  # noqa: E402
+from common import TILES, WEB_DATA, ZWISCHEN, write_json  # noqa: E402
 
 MINZOOM, MAXZOOM = 5, 12
 SS = 2                      # Überabtastung
@@ -51,10 +51,10 @@ def leere_kachel() -> bytes:
 
 
 def zeichne(name: str, quelle: str, farbe, deckkraft: int) -> dict:
-    d = np.load(BUILD / f"{quelle}_linien.npz")
+    d = np.load(ZWISCHEN / f"{quelle}_linien.npz")
     lat, lon, ok = d["lat"], d["lon"], d["ok"]
     seg = np.nonzero(ok)[0]                  # Teilstück i verbindet Punkt i und i+1
-    ziel = WEB / "tiles" / name
+    ziel = TILES / name
     shutil.rmtree(ziel, ignore_errors=True)
     leer = leere_kachel()
     west, ost = float(lon[seg].min()), float(lon[seg].max())

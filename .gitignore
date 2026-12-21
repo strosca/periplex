@@ -1,21 +1,14 @@
-# Ins Repository gehört nur Code. Alles Große erzeugt die Pipeline (siehe README),
-# es kommt per SFTP direkt auf den Server.
+# Ins Repository gehört nur Code. Die beiden Datenordner erzeugt die Pipeline (siehe README):
+#   daten/     alles, was der Server braucht – dieser Ordner kommt per SFTP auf den Server
+#   rohdaten/  Downloads und Zwischenstände – bleiben auf dem Rechner mit der Pipeline
+/daten/
+/rohdaten/
 
-# Rohdaten (data/raw, nur für die Pipeline) und Raster für die API (data/build)
-/data/
+# Einstellungen des Servers (Datenordner, Einrichtungscode)
+einstellungen.json
+einstellungen.tmp
 
-# Von der Pipeline erzeugte Frontend-Daten. Von Hand gepflegt und deshalb im Repo:
-# web/data/endungen.json, fakten.json, vergleiche.json
-web/data/welt-*.json
-web/data/orte*.json
-web/data/dichte*
-web/data/netze.json
-
-# Basiskarte, Schriften, eigene Kacheln und eingebundene Bibliotheken
-web/tiles/
-web/vendor/
-
-# Archive zum Übertragen auf den Server und halbfertige Downloads
+# Archive zum Übertragen und halbfertige Downloads
 *.tar
 *.tar.gz
 *.zip
@@ -26,8 +19,7 @@ web/vendor/
 __pycache__/
 *.pyc
 
-# Werkzeuge, Editor, Betriebssystem
-tools/bin/
+# Editor, Betriebssystem
 .vscode/
 .idea/
 .claude/

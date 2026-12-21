@@ -10,24 +10,37 @@ Die App ist komplett selbst gehostet: keine externen CDNs, Schriften, Karten- od
 
 ## Aufbau
 
+Das Projekt ist in drei Ordner getrennt, damit Code, Serverdaten und Rohdaten sauber auseinanderliegen:
+
 ```
-web/        Frontend (HTML, CSS, JavaScript-Module – ohne Build-Schritt)
-  js/views/   je eine Datei pro Ansicht: umkreis.js, linie.js, ortsnamen.js
-  data/       kleine Datendateien; handgepflegt: vergleiche.json, fakten.json, endungen.json
-  tiles/      Basiskarte (PMTiles), Kartenschriften, Symbole   ← von der Pipeline erzeugt
-  vendor/     MapLibre GL JS, PMTiles, Protomaps-Kartenstil     ← von der Pipeline geladen
-api/        Python-Dienst (FastAPI): Einwohner im Umkreis
-pipeline/   Skripte, die alle Daten herunterladen und aufbereiten
-deploy/     Caddyfile und systemd-Dienst für den Server
-tools/      Entwicklungshelfer (Screenshots im Headless-Browser)
-data/       Rohdaten (raw/) und aufbereitete API-Daten (build/) – nicht im Repository
+periplus/              ← Git-Repository (nur Code, unter 1 MB)
+  web/                   Frontend (HTML, CSS, JavaScript-Module – ohne Build-Schritt)
+    js/views/              je eine Datei pro Ansicht: umkreis.js, linie.js, ortsnamen.js
+    inhalt/                handgepflegte Daten: vergleiche.json, fakten.json, endungen.json
+  api/                   Python-Server (FastAPI): API, Auslieferung, Seite /einrichtung
+  pipeline/              Skripte, die alle Daten herunterladen und aufbereiten
+  deploy/                Caddyfile und systemd-Dienst für den Server
+  tools/                 Entwicklungshelfer (Screenshots im Headless-Browser)
+
+  daten/                 ← von der Pipeline erzeugt, nicht im Repository. Kommt auf den Server.
+    raster/                Raster und Listen für die API (Einwohner, Gleise, Flüsse, Gipfel, Straßen)
+    tiles/                 Basiskarte (PMTiles), Schriften, Symbole, eigene Kacheln
+    data/                  erzeugte Daten fürs Frontend (Orte, Weltkarte, Dichtekarte …)
+    vendor/                MapLibre GL JS, PMTiles, Protomaps-Kartenstil
+
+  rohdaten/              ← von der Pipeline erzeugt, nicht im Repository. Bleibt auf dem PC.
+    downloads/             heruntergeladene Rohdaten (OSM, GHSL, Zensus …)
+    zwischen/              Zwischenstände (Linien für die Gleis- und Flusskacheln)
+    werkzeuge/             pmtiles-Programm
 ```
+
+Der Server liefert den Code aus `web/` und die Dateien aus dem Datenordner unter `/tiles`, `/vendor` und `/data` aus. Wo der Datenordner liegt, legst du im Browser auf der Seite `/einrichtung` fest – er kann also z. B. auf einer externen Platte liegen.
 
 So greifen die Teile ineinander:
 
-- **Linie** und **Ortsnamen** rechnen vollständig im Browser. Der Server liefert dafür nur statische Dateien.
-- **Umkreis** fragt `GET /api/einwohner?lat=…&lon=…&r=…` ab. Die API öffnet ein Raster des Zensus-Gitters mit zeilenweisen Präfixsummen per Memory-Mapping. Eine Kreisabfrage liest pro Rasterzeile zwei Werte und dauert auch bei 250 km Radius nur Millisekunden.
-- Die **Basiskarte** ist eine einzige PMTiles-Datei. Der Webserver liefert daraus per HTTP-Range-Request die gerade benötigten Kacheln – es läuft kein Tile-Server.
+- **Linie** und **Ortsnamen** rechnen vollständig im Browser. Der Server liefert dafür nur Dateien.
+- **Umkreis** fragt `GET /api/einwohner?lat=…&lon=…&r=…` ab. Die API öffnet Raster mit zeilenweisen Präfixsummen per Memory-Mapping. Eine Kreisabfrage liest pro Rasterzeile zwei Werte und dauert auch bei großen Radien nur Millisekunden, sobald die Daten im Cache liegen.
+- Die **Basiskarte** besteht aus PMTiles-Dateien. Der Server liefert daraus per HTTP-Range-Request die gerade benötigten Kacheln – es läuft kein Tile-Server.
 
 ## Lokale Entwicklung
 
@@ -38,16 +51,18 @@ Voraussetzung: Python 3.11 oder neuer. Node.js wird nicht gebraucht.
 python -m venv .venv
 .venv\Scripts\pip install -r pipeline/requirements.txt -r api/requirements.txt
 
-# Daten holen und aufbereiten (siehe nächster Abschnitt)
+# Daten holen und aufbereiten (siehe nächster Abschnitt) – schreibt nach daten/ und rohdaten/
 .venv\Scripts\python pipeline/alle.py
 
-# starten: API und Frontend auf http://127.0.0.1:8000
+# starten: App auf http://127.0.0.1:8000 (mit --host 0.0.0.0 auch im Heimnetz)
 .venv\Scripts\python -m uvicorn api.main:app --reload --port 8000
 ```
 
 Unter Linux und macOS heißt der Pfad `.venv/bin/` statt `.venv\Scripts\`.
 
-Änderungen an Dateien in `web/` sind nach einem Neuladen der Seite sichtbar. Die handgepflegten Listen liegen in `web/data/`:
+Lokal nimmt der Server ohne weitere Einstellung den Ordner `daten/` im Projekt. Beim ersten Start legt er `einstellungen.json` an (Einrichtungscode, gewählter Datenordner; nicht im Repository).
+
+Änderungen an Dateien in `web/` sind nach einem Neuladen der Seite sichtbar. Die handgepflegten Listen liegen in `web/inhalt/`:
 
 | Datei | Inhalt |
 |---|---|
@@ -63,29 +78,29 @@ Alle Daten werden von Skripten geladen und aufbereitet. Die Skripte laufen auf d
 
 | Schritt | Quelle | Download | Ergebnis |
 |---|---|---|---|
-| `00_vendor.py` | MapLibre GL JS (unpkg) | 1 MB | `web/vendor/` |
-| `10_welt.py` | Natural Earth: Länder 1:50 Mio., Meere, Städte | 24 MB | `web/data/welt-*.json` (2,5 MB) |
-| `20_zensus.py` | Zensus 2022, Einwohner im 100-m-Gitter | 19 MB | `data/build/einwohner.u32` (221 MB) |
-| `22_europa.py` | Eurostat Census Grid 2021, Einwohner im 1-km-Gitter | 540 MB | `data/build/europa.u32` (100 MB) |
-| `23_welt.py` | GHSL GHS-POP R2023A, Bevölkerung weltweit, 30 Bogensekunden | 0,5 GB | `data/build/welt.u32` (3,7 GB) |
-| `25_dichtekarte.py` | Raster aus Schritt 20 | – | `web/data/dichte.png` (4,9 MB), einblendbare Dichtekarte |
-| `26_dichte_welt.py` | GHSL (aus Schritt 23) | – | `web/tiles/dichte/` (Dichtekarte weltweit, Zoom 0–6) |
-| `30_basiskarte.py` | Protomaps-Tagesbuild (OpenStreetMap): Welt bis Zoom 8, Europa bis Zoom 9, Deutschland bis Zoom 13 | 3,3 GB | `web/tiles/` (3,2 GB) |
-| `40_orte.py` | Geofabrik-Extrakt Deutschland, Natural Earth Bundesländer | 4,9 GB | `web/data/orte.json` (2,8 MB, 92.365 Orte) |
-| `45_netze.py` | Geofabrik-Extrakt (aus Schritt 40): Gleise, Flüsse, Straßennamen | – | `data/build/schienen.u32`, `fluesse.u32`, `strassen.npz` |
-| `46_gipfel.py` | GeoNames, benannte Gipfel weltweit | 0,4 GB | `data/build/gipfel.npz` |
-| `47_netzkarten.py` | Linien aus Schritt 45: Gleise und Flüsse als Kartenkacheln | – | `web/tiles/gleise/`, `web/tiles/fluesse/` (Zoom 5–12), `web/data/netze.json` |
+| `00_vendor.py` | MapLibre GL JS (unpkg) | 1 MB | `daten/vendor/` |
+| `10_welt.py` | Natural Earth: Länder 1:50 Mio., Meere, Städte | 24 MB | `daten/data/welt-*.json` (2,5 MB) |
+| `20_zensus.py` | Zensus 2022, Einwohner im 100-m-Gitter | 19 MB | `daten/raster/einwohner.u32` (221 MB) |
+| `22_europa.py` | Eurostat Census Grid 2021, Einwohner im 1-km-Gitter | 540 MB | `daten/raster/europa.u32` (100 MB) |
+| `23_welt.py` | GHSL GHS-POP R2023A, Bevölkerung weltweit, 30 Bogensekunden | 0,5 GB | `daten/raster/welt.u32` (3,7 GB) |
+| `25_dichtekarte.py` | Raster aus Schritt 20 | – | `daten/data/dichte.png` (4,9 MB), einblendbare Dichtekarte |
+| `26_dichte_welt.py` | GHSL (aus Schritt 23) | – | `daten/tiles/dichte/` (Dichtekarte weltweit, Zoom 0–6) |
+| `30_basiskarte.py` | Protomaps-Tagesbuild (OpenStreetMap): Welt bis Zoom 8, Europa bis Zoom 9, Deutschland bis Zoom 13 | 3,3 GB | `daten/tiles/` (3,2 GB) |
+| `40_orte.py` | Geofabrik-Extrakt Deutschland, Natural Earth Bundesländer | 4,9 GB | `daten/data/orte.json` (2,8 MB, 92.365 Orte) |
+| `45_netze.py` | Geofabrik-Extrakt (aus Schritt 40): Gleise, Flüsse, Straßennamen | – | `daten/raster/schienen.u32`, `fluesse.u32`, `strassen.npz` |
+| `46_gipfel.py` | GeoNames, benannte Gipfel weltweit | 0,4 GB | `daten/raster/gipfel.npz` |
+| `47_netzkarten.py` | Linien aus Schritt 45: Gleise und Flüsse als Kartenkacheln | – | `daten/tiles/gleise/`, `fluesse/` (Zoom 5–12), `daten/data/netze.json` |
 
-`python pipeline/alle.py` führt alles nacheinander aus; jeder Schritt lässt sich auch einzeln starten. Vorhandene Downloads werden wiederverwendet, abgebrochene fortgesetzt. Auf der Platte braucht die Pipeline rund 20 GB (Rohdaten, entpacktes GHSL-Raster, Ergebnisse).
+`python pipeline/alle.py` führt alles nacheinander aus; jeder Schritt lässt sich auch einzeln starten. Vorhandene Downloads werden wiederverwendet, abgebrochene fortgesetzt. Auf der Platte braucht die Pipeline rund 20 GB: etwa 7 GB in `daten/`, der Rest in `rohdaten/`. Mit der Umgebungsvariablen `PERIPLUS_DATEN` schreibt sie `daten/` an einen anderen Ort.
 
 ### Daten aktualisieren
 
 - **Basiskarte:** `python pipeline/30_basiskarte.py --force` lädt den neuesten Tagesbuild.
-- **Orte:** `data/raw/osm/germany-latest.osm.pbf` löschen, dann `python pipeline/40_orte.py`.
-- **Zensus:** Der Stichtag ist fest (15. Mai 2022). Bei einer Korrektur der Daten die ZIP-Datei in `data/raw/zensus/` löschen und `20_zensus.py` neu starten.
+- **Orte:** `rohdaten/downloads/osm/germany-latest.osm.pbf` löschen, dann `python pipeline/40_orte.py`.
+- **Zensus:** Der Stichtag ist fest (15. Mai 2022). Bei einer Korrektur der Daten die ZIP-Datei in `rohdaten/downloads/zensus/` löschen und `20_zensus.py` neu starten.
 - **Bibliotheken:** Versionsnummern stehen oben in `00_vendor.py` und `30_basiskarte.py`; nach einer Änderung mit `--force` (bzw. gelöschter Datei) neu laden.
 
-Danach `web/` und `data/build/` wieder auf den Server kopieren und die API neu starten.
+Danach den Ordner `daten/` wieder auf den Server übertragen (siehe „Updates“ unten).
 
 ### Details zur Aufbereitung
 
@@ -95,83 +110,93 @@ Danach `web/` und `data/build/` wieder auf den Server kopieren und die API neu s
 
 ## Speicherbedarf auf dem Server
 
-Ausgelegt für Debian mit 4 GB RAM und 32 GB SSD.
+Ausgelegt für Debian mit 4 GB RAM.
 
-| Was | Größe |
-|---|---|
-| Basiskarte `web/tiles/` (Welt 0,6 GB, Europa 0,6 GB, Deutschland 2,0 GB, Schriften, Dichtekacheln) | ca. 3,4 GB |
-| Raster und Listen für die API `data/build/` (davon Weltbevölkerung 3,7 GB) | 4,1 GB |
-| Übriges Frontend und Daten | ca. 15 MB |
-| Python-Umgebung | ca. 0,1 GB |
-| **Summe** | **ca. 7,6 GB** |
+| Was | Wo | Größe |
+|---|---|---|
+| Code aus dem Repository und Python-Umgebung | `/opt/periplus` | ca. 0,2 GB |
+| Datenordner `daten/` (Basiskarte 3,1 GB, Raster 3,9 GB, davon Weltbevölkerung 3,7 GB) | beliebig, z. B. externe Platte | ca. 7,0 GB |
+| Rohdaten `rohdaten/` | nur auf dem PC | – |
 
-Arbeitsspeicher: Caddy und zwei API-Prozesse brauchen zusammen rund 400 MB (je Prozess etwa 150 MB für Straßennamen und Gipfel). Die Raster werden nicht in den Speicher geladen, sondern vom Betriebssystem seitenweise gecacht; die erste Abfrage einer Gegend kann deshalb ein bis mehrere Sekunden dauern, danach sind es Millisekunden. Die Rohdaten (OSM-Extrakt usw.) müssen nicht auf den Server.
+Arbeitsspeicher: Der Periplus-Dienst braucht etwa 200 MB (Straßennamen und Gipfel liegen im Speicher), Caddy wenige MB. Die Raster werden nicht geladen, sondern vom Betriebssystem seitenweise gecacht; die erste Abfrage einer Gegend kann deshalb ein bis mehrere Sekunden dauern, danach sind es Millisekunden.
 
 ## Deployment auf Debian
 
-Die Schritte gehen von Debian 12 und einem Benutzer mit `sudo` aus. Die Daten werden vorher lokal mit der Pipeline erzeugt.
+Die Schritte gehen von Debian 12 und einem Benutzer mit `sudo` aus. Der Code kommt per `git clone`, der Datenordner per SFTP, z. B. auf eine externe Platte. Platzhalter: `DEIN-REPO` (Adresse des Git-Repositorys), `/mnt/platte` (Einhängepunkt der Platte).
 
-### 1. Pakete und Benutzer
+### 1. Pakete, Benutzer und Code
 
 ```bash
 sudo apt update
-sudo apt install -y python3-venv caddy
+sudo apt install -y python3-venv git caddy
 sudo useradd --system --home /opt/periplus --shell /usr/sbin/nologin periplus
-sudo mkdir -p /opt/periplus
-sudo chown $USER: /opt/periplus
-```
-
-### 2. Dateien auf den Server kopieren
-
-Vom eigenen Rechner aus, im Projektordner (`server` durch Adresse oder SSH-Alias ersetzen):
-
-```bash
-scp -r api web deploy server:/opt/periplus/
-ssh server "mkdir -p /opt/periplus/data"
-scp -r data/build server:/opt/periplus/data/
-```
-
-Mit `rsync` (Linux, macOS, WSL) geht ein späteres Update schneller, weil nur Änderungen übertragen werden:
-
-```bash
-rsync -av --delete api web deploy server:/opt/periplus/
-rsync -av --delete data/build server:/opt/periplus/data/
-```
-
-### 3. API einrichten
-
-```bash
+sudo git clone DEIN-REPO /opt/periplus
+sudo chown -R $USER: /opt/periplus
 cd /opt/periplus
 python3 -m venv .venv
 .venv/bin/pip install -r api/requirements.txt
-sudo cp deploy/periplus-api.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now periplus-api
-curl "http://127.0.0.1:8000/api/einwohner?lat=52.52&lon=13.405&r=20"   # ca. 3,8 Mio.
 ```
 
-### 4. Webserver und HTTPS
+### 2. Externe Platte einbinden und Datenordner übertragen
+
+Platte dauerhaft einbinden (UUID mit `lsblk -f` oder `sudo blkid` herausfinden), Zeile in `/etc/fstab`:
+
+```
+UUID=1234-ABCD  /mnt/platte  ext4  defaults,nofail  0  2
+```
+
+`nofail` sorgt dafür, dass der Server auch ohne angesteckte Platte startet. Für eine mit exFAT oder NTFS formatierte Platte statt `ext4 defaults,nofail` z. B. `exfat defaults,nofail,umask=022` eintragen, damit der Dienst lesen darf. Danach `sudo mount -a`.
+
+Dann den Ordner `daten/` vom PC übertragen. Er enthält zehntausende kleine Kacheldateien – als ein Archiv geht das viel schneller. In PowerShell im Projektordner:
+
+```powershell
+tar -cf daten.tar daten
+```
+
+`daten.tar` per SFTP (z. B. WinSCP oder FileZilla) nach `/mnt/platte/periplus/` hochladen und auf dem Server auspacken:
+
+```bash
+cd /mnt/platte/periplus
+tar -xf daten.tar && rm daten.tar
+sudo chmod -R a+rX /mnt/platte/periplus     # Dienst-Benutzer darf lesen (bei ext4)
+```
+
+### 3. Dienst starten
+
+```bash
+sudo cp /opt/periplus/deploy/periplus-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now periplus-api
+journalctl -u periplus-api | grep Einrichtungscode
+```
+
+Den Code für Schritt 5 notieren (er steht auch in `/var/lib/periplus/einstellungen.json`).
+
+### 4. Webserver
 
 ```bash
 sudo cp /opt/periplus/deploy/Caddyfile /etc/caddy/Caddyfile
-sudo nano /etc/caddy/Caddyfile        # Domain eintragen, siehe unten
 sudo systemctl reload caddy
 ```
 
-- **Mit Domain:** In der ersten Zeile des Caddyfile `periplus.example.de` durch die eigene Domain ersetzen und deren DNS-Eintrag (A, ggf. AAAA) auf den Server zeigen lassen. Caddy holt und erneuert das Let's-Encrypt-Zertifikat selbst. Die Ports 80 und 443 müssen von außen erreichbar sein.
-- **Ohne Domain:** Die erste Zeile durch `:80 {` ersetzen. Die App läuft dann unverschlüsselt unter `http://<Server-IP>/`. Alles funktioniert bis auf den Standort-Knopf, weil Browser den Standort nur über HTTPS herausgeben. Für echtes HTTPS genügt eine beliebige (Sub-)Domain, die auf den Server zeigt.
+Die App ist damit unter `http://<Server-IP>/` erreichbar. Falls eine Firewall aktiv ist: `sudo ufw allow 80/tcp` (mit Domain zusätzlich 443).
 
-Falls eine Firewall aktiv ist: `sudo ufw allow 80,443/tcp`.
+- **Ohne Domain (Heimnetz):** Caddyfile so lassen. Alles funktioniert bis auf den Standort-Knopf, weil Browser den Standort nur über HTTPS herausgeben.
+- **Mit Domain:** In der Zeile `:80 {` die eigene Domain eintragen und deren DNS-Eintrag auf den Server zeigen lassen. Caddy holt und erneuert das HTTPS-Zertifikat selbst.
 
-### 5. Prüfen
+### 5. Datenordner im Browser festlegen
 
-- Startseite lädt, Karte erscheint, im Netzwerk-Tab des Browsers tauchen nur Anfragen an den eigenen Server auf.
-- `sudo systemctl status periplus-api caddy` zeigt beide Dienste als aktiv.
-- Fehler der API: `journalctl -u periplus-api -e`.
+`http://<Server-IP>/` öffnen – solange kein vollständiger Datenordner gewählt ist, leitet die App auf `/einrichtung` weiter. Dort den Pfad eintragen (z. B. `/mnt/platte/periplus/daten`) und den Einrichtungscode. Der Server prüft, ob alle nötigen Teile da und lesbar sind, zeigt eine Übersicht und übernimmt den Ordner sofort – ohne Neustart.
+
+### Updates
+
+- **Code:** `cd /opt/periplus && git pull && sudo systemctl restart periplus-api`
+- **Daten:** Neuen `daten/`-Ordner wie in Schritt 2 übertragen. Am einfachsten in einen neuen Ordner (z. B. `/mnt/platte/periplus/daten-2027-01`) und auf `/einrichtung` auf diesen umstellen – die App läuft dabei ohne Unterbrechung weiter, danach kann der alte Ordner weg. Wurde der Inhalt am selben Ort ersetzt: auf `/einrichtung` „Nur neu einlesen“.
+- Probleme: `sudo systemctl status periplus-api caddy` und `journalctl -u periplus-api -e`.
 
 ### Datenschutz
 
-Die Seite setzt keine Cookies und bindet nichts von Dritten ein. Im Browser wird nur die Wahl hell/dunkel gespeichert (`localStorage`). Caddy schreibt in dieser Konfiguration kein Zugriffsprotokoll, die API ebenfalls nicht. Der Standort wird nur nach Klick auf „Standort“ abgefragt; an den Server gehen dabei die Koordinaten der Einwohnerabfrage, gespeichert werden sie nicht. Ein Impressum und eine Datenschutzerklärung sind für eine öffentlich erreichbare Seite in Deutschland trotzdem nötig und fehlen noch.
+Die Seite setzt keine Cookies und bindet nichts von Dritten ein. Im Browser wird nur die Wahl hell/dunkel gespeichert (`localStorage`). Caddy schreibt in dieser Konfiguration kein Zugriffsprotokoll, der Periplus-Dienst ebenfalls nicht. Der Standort wird nur nach Klick auf „Standort“ abgefragt; an den Server gehen dabei die Koordinaten der Einwohnerabfrage, gespeichert werden sie nicht. Ein Impressum und eine Datenschutzerklärung sind für eine öffentlich erreichbare Seite in Deutschland trotzdem nötig und fehlen noch.
 
 ## Quellen und Lizenzen
 
@@ -188,7 +213,7 @@ Die App zeigt diese Angaben unter „Quellen“ und direkt an der Karte.
 
 Hinweise zu den Pflichten:
 
-- **ODbL:** Die Namensnennung steht an der Karte. `web/data/orte.json` ist eine aus OSM abgeleitete Datenbank und steht deshalb selbst unter der ODbL; die App verlinkt die Datei im Quellen-Dialog.
+- **ODbL:** Die Namensnennung steht an der Karte. `orte.json` (im Datenordner unter `data/`) ist eine aus OSM abgeleitete Datenbank und steht deshalb selbst unter der ODbL; die App verlinkt die Datei im Quellen-Dialog.
 - **Datenlizenz Deutschland:** Quelle und Lizenz werden genannt, ebenso der Hinweis, dass die Daten weiterverarbeitet wurden. Auch das geteilte Bild trägt den Quellenvermerk.
 - Die **Vergleichswerte** in `vergleiche.json` sind gerundete, von Hand zusammengestellte Zahlen (Stand etwa 2023/2024) und sollten gelegentlich geprüft werden.
 

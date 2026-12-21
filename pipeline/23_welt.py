@@ -10,7 +10,7 @@ gespeichert wird die laufende Zeilensumme mal SCALE als Ganzzahl.
 
 Quelle: Europäische Kommission, Gemeinsame Forschungsstelle (JRC), GHS-POP R2023A, CC BY 4.0.
 
-Ergebnis in data/build/: welt.u32 (ca. 3,7 GB) und welt.json
+Ergebnis in daten/raster/: welt.u32 (ca. 3,7 GB) und welt.json
 
     python pipeline/23_welt.py            # setzt 22_europa.py voraus
 """
@@ -122,7 +122,7 @@ def main() -> None:
         ziel.flush()
 
     print(f"  {gesamt:,.0f} Menschen außerhalb des Eurostat-Gebiets, {entfernt:,.0f} dort herausgenommen")
-    print(f"  geschrieben: data/build/welt.u32 ({(BUILD / 'welt.u32').stat().st_size / 1e9:.1f} GB)")
+    print(f"  geschrieben: daten/raster/welt.u32 ({(BUILD / 'welt.u32').stat().st_size / 1e9:.1f} GB)")
     write_json(BUILD / "welt.json", {
         "crs": "EPSG:4326",
         "lon0": lon0,

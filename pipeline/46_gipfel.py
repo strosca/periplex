@@ -3,7 +3,7 @@
 Behält Berge, Gipfel und Vulkane mit Höhenangabe. Fehlt die Höhe, wird der Wert des
 Geländemodells an dieser Stelle genommen, den GeoNames mitliefert.
 
-Ergebnis: data/build/gipfel.npz (lat, lon, hoehe, namen)
+Ergebnis: daten/raster/gipfel.npz (lat, lon, hoehe, namen)
 
     python pipeline/46_gipfel.py          # lädt ca. 0,4 GB
 """

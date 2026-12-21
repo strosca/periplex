@@ -8,7 +8,7 @@ wird hier herausgerechnet, damit niemand doppelt zählt:
 
 Quelle: Eurostat / GISCO, © Europäische Union, Weiterverwendung mit Quellenangabe.
 
-Ergebnis in data/build/: europa.u32 und europa.json (Aufbau wie einwohner.u32 / .json).
+Ergebnis in daten/raster/: europa.u32 und europa.json (Aufbau wie einwohner.u32 / .json).
 
     python pipeline/22_europa.py          # setzt 20_zensus.py voraus
 """
@@ -101,7 +101,7 @@ def main() -> None:
 
     out = BUILD / "europa.u32"
     prefix.astype("<u4").tofile(out)
-    print(f"  geschrieben: data/build/europa.u32 ({out.stat().st_size / 1e6:.0f} MB, {nrows} × {ncols + 1})")
+    print(f"  geschrieben: daten/raster/europa.u32 ({out.stat().st_size / 1e6:.0f} MB, {nrows} × {ncols + 1})")
     write_json(BUILD / "europa.json", {
         "crs": "EPSG:3035",
         "cell": CELL,

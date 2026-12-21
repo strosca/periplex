@@ -1,40 +1,18 @@
 # Caddy-Konfiguration für Periplus. Nach /etc/caddy/Caddyfile kopieren.
 #
-# Mit eigener Domain: "periplus.example.de" ersetzen. Caddy holt und erneuert das
-# HTTPS-Zertifikat (Let's Encrypt) automatisch, sobald die Domain auf den Server zeigt
-# und die Ports 80 und 443 offen sind.
+# Caddy nimmt nur die Anfragen entgegen (und kümmert sich um HTTPS); App, Daten und
+# Sicherheits-Header liefert der Periplus-Dienst (periplus-api.service) selbst.
 #
-# Ohne Domain: die erste Zeile durch ":80 {" ersetzen. Die Seite läuft dann unverschlüsselt
-# unter http://<Server-IP>/ – der Standort-Knopf funktioniert so nicht, weil Browser den
-# Standort nur über HTTPS freigeben.
+# Ohne Domain (Heimnetz): so lassen. Die Seite läuft unter http://<Server-IP>/ – nur der
+# Standort-Knopf funktioniert so nicht, weil Browser den Standort nur über HTTPS freigeben.
+#
+# Mit eigener Domain: ":80" durch die Domain ersetzen, z. B. "periplus.example.de". Caddy
+# holt und erneuert das HTTPS-Zertifikat (Let's Encrypt) dann automatisch, sobald die
+# Domain auf den Server zeigt und die Ports 80 und 443 von außen erreichbar sind.
 
-periplus.example.de {
-	root * /opt/periplus/web
+:80 {
 	encode zstd gzip
-
-	# Einwohner-API (uvicorn, siehe periplus-api.service)
-	handle /api/* {
-		reverse_proxy 127.0.0.1:8000
-	}
-
-	handle {
-		file_server
-	}
-
-	# Kacheln, Schriften und Bibliotheken ändern sich nur bei einem Daten-Update.
-	# Code und Daten immer nachfragen (ETag), sonst passen nach einem Update alte und neue Dateien nicht zusammen.
-	@lang path /tiles/* /vendor/*
-	header @lang Cache-Control "public, max-age=86400"
-	@kurz path / /index.html /data/* /js/* /css/*
-	header @kurz Cache-Control "no-cache"
-
-	header {
-		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
-		Permissions-Policy "geolocation=(self)"
-		# Alles kommt vom eigenen Server; MapLibre braucht blob: für seine Worker
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; worker-src blob:; child-src blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
-	}
+	reverse_proxy 127.0.0.1:8000
 
 	# Keine IP-Adressen speichern: Zugriffsprotokoll bleibt aus (Caddy-Standard).
 }

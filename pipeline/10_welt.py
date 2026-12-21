@@ -1,6 +1,6 @@
 """Weltdaten für die Ansicht „Linie“ aufbereiten (Natural Earth, Public Domain).
 
-Ergebnis in web/data/:
+Ergebnis in daten/data/:
   welt-laender.json  GeoJSON, Ländergrenzen 1:50 Mio., nur deutscher Name + Kürzel
   welt-deutschland.json  GeoJSON, die Bundesländer (1:10 Mio.) als Umriss Deutschlands
   welt-meere.json    GeoJSON, Meere und Ozeane (zum Benennen von Wasserabschnitten)

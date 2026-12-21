@@ -3,7 +3,7 @@
     python pipeline/alle.py
 
 Bereits heruntergeladene Rohdaten werden wiederverwendet. Für frische Daten vorher den
-Ordner data/raw/ (oder einzelne Unterordner) und web/tiles/deutschland.pmtiles löschen.
+Ordner rohdaten/downloads/ (oder einzelne Unterordner) und daten/tiles/deutschland.pmtiles löschen.
 """
 import subprocess
 import sys

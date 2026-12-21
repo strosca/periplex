@@ -4,7 +4,7 @@ Rechnet das GHSL-Raster (siehe 23_welt.py) in Web-Mercator um und färbt es nach
 Einwohnern je km². Die feinere Deutschlandkarte aus 25_dichtekarte.py liegt beim
 Hineinzoomen darüber.
 
-Ergebnis: web/tiles/dichte/{z}/{x}/{y}.png und web/data/dichte-welt.json
+Ergebnis: daten/tiles/dichte/{z}/{x}/{y}.png und daten/data/dichte-welt.json
 
     python pipeline/26_dichte_welt.py     # setzt den GHSL-Download aus 23_welt.py voraus
 """
@@ -18,7 +18,7 @@ from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import RAW, WEB, WEB_DATA, write_json  # noqa: E402
+from common import RAW, TILES, WEB_DATA, write_json  # noqa: E402
 
 TIF = RAW / "ghsl" / "GHS_POP_E2025_GLOBE_R2023A_4326_30ss_V1_0.tif"
 ZOOM = 6
@@ -58,7 +58,7 @@ def main() -> None:
     dichte = menschen / ((pixel / 1000) ** 2 * (cos**2)[:, None])
     del menschen
 
-    ziel = WEB / "tiles" / "dichte"
+    ziel = TILES / "dichte"
     anzahl = 0
     for z in range(ZOOM, -1, -1):
         k = 2**z

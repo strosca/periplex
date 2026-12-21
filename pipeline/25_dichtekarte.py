@@ -4,8 +4,8 @@ Liest das Raster aus 20_zensus.py, fasst je 3 × 3 Zellen zusammen (300 m) und r
 in ein Bild in Web-Mercator um, das MapLibre direkt über die Karte legen kann.
 
 Ergebnis:
-  web/data/dichte.png   RGBA, Farbe und Deckkraft nach Einwohnern je km² (logarithmisch)
-  web/data/dichte.json  Eckkoordinaten und Legende
+  daten/data/dichte.png   RGBA, Farbe und Deckkraft nach Einwohnern je km² (logarithmisch)
+  daten/data/dichte.json  Eckkoordinaten und Legende
 
     python pipeline/25_dichtekarte.py [--breite 2400]
 """
@@ -96,7 +96,7 @@ def main() -> None:
 
     out = WEB_DATA / "dichte.png"
     Image.fromarray(rgba, "RGBA").save(out, optimize=True)
-    print(f"  geschrieben: web/data/dichte.png ({breite} × {hoehe}, {out.stat().st_size / 1e6:.1f} MB)")
+    print(f"  geschrieben: daten/data/dichte.png ({breite} × {hoehe}, {out.stat().st_size / 1e6:.1f} MB)")
     write_json(WEB_DATA / "dichte.json", {
         "bild": "data/dichte.png",
         "ecken": [[WEST, NORD], [OST, NORD], [OST, SUED], [WEST, SUED]],

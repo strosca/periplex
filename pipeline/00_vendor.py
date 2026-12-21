@@ -1,4 +1,4 @@
-"""Lädt die Frontend-Bibliotheken in fester Version nach web/vendor/.
+"""Lädt die Frontend-Bibliotheken in fester Version nach daten/vendor/.
 
 Die App bindet zur Laufzeit nichts von externen Servern ein; dieses Skript
 holt die Dateien einmalig (oder bei einem Versionswechsel) ab.

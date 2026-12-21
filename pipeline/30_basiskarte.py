@@ -4,12 +4,12 @@ Die Kacheln stammen aus den täglichen Protomaps-Builds (OpenStreetMap-Daten, OD
 Das Kommandozeilenwerkzeug `pmtiles` lädt nur die benötigten Teile der Welt-Datei.
 
 Ergebnis:
-  web/tiles/deutschland.pmtiles   Vektorkacheln bis Zoom 13 (ca. 2,0 GB)
-  web/tiles/europa.pmtiles        Vektorkacheln bis Zoom 9 (ca. 0,6 GB)
-  web/tiles/welt.pmtiles          Vektorkacheln bis Zoom 8 (ca. 0,6 GB)
-  web/tiles/fonts/…               Schrift-Glyphen (Noto Sans, OFL)
-  web/tiles/sprites/…             Kartensymbole hell/dunkel
-  web/vendor/pmtiles.js, basemaps.js
+  daten/tiles/deutschland.pmtiles   Vektorkacheln bis Zoom 13 (ca. 2,0 GB)
+  daten/tiles/europa.pmtiles        Vektorkacheln bis Zoom 9 (ca. 0,6 GB)
+  daten/tiles/welt.pmtiles          Vektorkacheln bis Zoom 8 (ca. 0,6 GB)
+  daten/tiles/fonts/…               Schrift-Glyphen (Noto Sans, OFL)
+  daten/tiles/sprites/…             Kartensymbole hell/dunkel
+  daten/vendor/pmtiles.js, basemaps.js
 
     python pipeline/30_basiskarte.py [--maxzoom 13] [--force]
 """
@@ -27,7 +27,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import ROOT, USER_AGENT, WEB, WEB_VENDOR, download  # noqa: E402
+from common import ROH, TILES, USER_AGENT, WEB_VENDOR, download, kurz  # noqa: E402
 
 PMTILES_CLI = "1.31.2"
 PMTILES_JS = "4.5.0"
@@ -47,8 +47,7 @@ FONTS = ["Noto Sans Regular", "Noto Sans Medium", "Noto Sans Italic", "Noto Sans
 FONT_RANGES = range(0, 65536, 256)
 SPRITES = ["light", "dark"]
 
-TILES = WEB / "tiles"
-BIN = ROOT / "tools" / "bin"
+BIN = ROH / "werkzeuge"
 
 
 def cli() -> Path:
@@ -99,7 +98,7 @@ def main() -> None:
             maxzoom = args.maxzoom
         out = TILES / f"{name}.pmtiles"
         if out.exists() and not args.force:
-            print(f"  vorhanden: {out.relative_to(ROOT)} ({out.stat().st_size / 1e9:.2f} GB)")
+            print(f"  vorhanden: {kurz(out)} ({out.stat().st_size / 1e9:.2f} GB)")
             continue
         TILES.mkdir(parents=True, exist_ok=True)
         src = src or latest_build()
@@ -111,7 +110,7 @@ def main() -> None:
             befehl.append(f"--bbox={bbox}")
         subprocess.run(befehl, check=True)
         tmp.replace(out)
-        print(f"  geschrieben: {out.relative_to(ROOT)} ({out.stat().st_size / 1e9:.2f} GB)")
+        print(f"  geschrieben: {kurz(out)} ({out.stat().st_size / 1e9:.2f} GB)")
 
     print("Schriften und Symbole")
     for font in FONTS:

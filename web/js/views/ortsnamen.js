@@ -44,7 +44,7 @@ export function musterZuRegex(muster, minLaenge = 2) {
 
 let daten;
 function ladeDaten() {
-  daten ??= Promise.all([ladeOrte(), loadJSON('data/endungen.json'), loadJSON('data/netze.json').catch(() => null)]).then(([orte, e, netze]) => {
+  daten ??= Promise.all([ladeOrte(), loadJSON('inhalt/endungen.json'), loadJSON('data/netze.json').catch(() => null)]).then(([orte, e, netze]) => {
     const proLand = new Array(orte.laender.length).fill(0);
     const b = new Array(orte.n);
     let amFluss = 0;

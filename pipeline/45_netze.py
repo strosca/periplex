@@ -4,11 +4,11 @@ Liest den Geofabrik-Extrakt zweimal: erst die Wege (welche Punkte werden gebrauc
 dann genau diese Punkte. So bleibt der Arbeitsspeicher klein.
 
 Ergebnis:
-  data/build/schienen.u32/.json  Gleislänge je 1-km-Zelle (EPSG:3035), als Präfixsummen in Metern
-  data/build/fluesse.u32/.json   Länge von Flüssen und Kanälen je 1-km-Zelle, ebenso
-  data/build/schienen_linien.npz, fluesse_linien.npz   die Linien selbst (für 47_netzkarten.py)
-  data/build/strassen.npz       Straßennamen mit je einem Punkt pro Name und Gegend (für /api/strassen)
-  web/data/orte.json             bekommt das Feld "fluss": 1, wenn ein Fluss oder Kanal
+  daten/raster/schienen.u32/.json  Gleislänge je 1-km-Zelle (EPSG:3035), als Präfixsummen in Metern
+  daten/raster/fluesse.u32/.json   Länge von Flüssen und Kanälen je 1-km-Zelle, ebenso
+  rohdaten/zwischen/schienen_linien.npz, fluesse_linien.npz   die Linien selbst (für 47_netzkarten.py)
+  daten/raster/strassen.npz       Straßennamen mit je einem Punkt pro Name und Gegend (für /api/strassen)
+  daten/data/orte.json             bekommt das Feld "fluss": 1, wenn ein Fluss oder Kanal
                                  höchstens etwa 1,5 km vom Ort entfernt verläuft
 
     python pipeline/45_netze.py           # setzt 20_zensus.py und 40_orte.py voraus
@@ -25,7 +25,7 @@ import osmium
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from api.einwohner import to_laea  # noqa: E402
-from common import BUILD, RAW, WEB_DATA, write_json  # noqa: E402
+from common import BUILD, RAW, WEB_DATA, ZWISCHEN, write_json  # noqa: E402
 
 PBF = RAW / "osm" / "germany-latest.osm.pbf"
 CELL = 1000
@@ -97,7 +97,8 @@ def baue_raster(name: str, refs, laengen, pid, lat, lon, rahmen: dict, quelle: s
     ok = gleicher_weg & bekannt[:-1] & bekannt[1:]
     # Linienzüge für die Kartenkacheln (47_netzkarten.py): Punkte in Wegreihenfolge,
     # "ok" sagt, ob Punkt i mit Punkt i+1 verbunden ist
-    np.savez(BUILD / f"{name}_linien.npz", lat=lat[pos].astype(np.float32), lon=lon[pos].astype(np.float32), ok=ok)
+    ZWISCHEN.mkdir(parents=True, exist_ok=True)
+    np.savez(ZWISCHEN / f"{name}_linien.npz", lat=lat[pos].astype(np.float32), lon=lon[pos].astype(np.float32), ok=ok)
     laenge = np.hypot(x[1:] - x[:-1], y[1:] - y[:-1])[ok]
     col = np.floor(((x[1:] + x[:-1]) / 2 - rahmen["x0"]) / CELL).astype(np.int64)[ok]
     row = np.floor(((y[1:] + y[:-1]) / 2 - rahmen["y0"]) / CELL).astype(np.int64)[ok]

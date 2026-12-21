@@ -17,7 +17,7 @@ function ladeDaten() {
     loadJSON('data/welt-laender.json'),
     loadJSON('data/welt-meere.json'),
     loadJSON('data/welt-staedte.json'),
-    loadJSON('data/fakten.json'),
+    loadJSON('inhalt/fakten.json'),
   ]).then(([laender, meere, staedte, fakten]) => ({
     laenderFC: laender,
     laender: geo.prepare(laender),

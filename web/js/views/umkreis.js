@@ -38,7 +38,7 @@ const fmtRadius = (km) => `${km < 10 && km % 1 ? fmt1(km) : fmtInt(km)}\u00a0km`
 let daten;
 function ladeDaten() {
   daten ??= Promise.all([
-    loadJSON('data/vergleiche.json'),
+    loadJSON('inhalt/vergleiche.json'),
     loadJSON('data/welt-deutschland.json'),
     ladeOrte().catch(() => null), // ohne Ortsliste funktioniert alles außer Suche und Ortsnamen
     loadJSON('data/dichte.json').catch(() => null),
