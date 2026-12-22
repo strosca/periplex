@@ -7,7 +7,8 @@ Drei Raster ergänzen sich, jedes Gebiet steckt in genau einem davon:
 
 Jede Rasterzeile speichert die laufende Summe von West nach Ost. Für einen Kreis werden
 pro Zeile nur der westlichste und der östlichste Wert gelesen. Die Dateien sind per
-Memory-Mapping geöffnet und belegen keinen eigenen Arbeitsspeicher.
+Memory-Mapping geöffnet und belegen keinen eigenen Arbeitsspeicher. Sobald die kompakte
+Fassung eines Rasters bereitliegt (siehe kompakt.py), kommen die Werte von dort.
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ import math
 from pathlib import Path
 
 import numpy as np
+
+from .kompakt import Kompakt, erstelle, oeffne
 
 ERDRADIUS = 6371008.8  # Meter
 
@@ -74,7 +77,23 @@ class _Raster:
             self.meta = json.load(f)
         self.ncols = int(self.meta["ncols"])
         self.nrows = int(self.meta["nrows"])
-        self.prefix = np.memmap(directory / f"{name}.u32", dtype="<u4", mode="r", shape=(self.nrows, self.ncols + 1))
+        self.name = name
+        self.datei = directory / f"{name}.u32"
+        self.prefix = np.memmap(self.datei, dtype="<u4", mode="r", shape=(self.nrows, self.ncols + 1))
+        self.kompakt: Kompakt | None = None
+
+    def oeffne_kompakt(self, ablage: Path) -> bool:
+        """Nimmt die kompakte Fassung, falls sie schon da und aktuell ist."""
+        self.kompakt = oeffne(ablage, self.name, self.datei, self.nrows, self.ncols)
+        return self.kompakt is not None
+
+    def erstelle_kompakt(self, ablage: Path) -> None:
+        self.kompakt = erstelle(ablage, self.name, self.datei, self.nrows, self.ncols)
+
+    def _werte(self, rows: np.ndarray, k: np.ndarray) -> np.ndarray:
+        """Laufende Summe der Spalten 0..k-1 je Zeile."""
+        kompakt = self.kompakt
+        return kompakt.werte(rows, k) if kompakt else self.prefix[rows, k].astype(np.int64)
 
     def _summe(self, rows: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> int:
         """Summe der Spalten lo..hi-1 je Zeile, über alle Zeilen."""
@@ -82,7 +101,7 @@ class _Raster:
         if not ok.any():
             return 0
         rows, lo, hi = rows[ok], lo[ok], hi[ok]
-        return int(self.prefix[rows, hi].astype(np.int64).sum() - self.prefix[rows, lo].astype(np.int64).sum())
+        return int(self._werte(rows, hi).sum() - self._werte(rows, lo).sum())
 
 
 class LaeaRaster(_Raster):

@@ -90,6 +90,10 @@ def zeige():
         teile.append(f'<div class="karte meldung {art}"><strong>{text}</strong><br>'
                      f'<span class="leise">Datenordner: <code>{escape(str(best.ordner))}</code></span>'
                      + (' · <a href="/">zur App</a>' if best.bereit else "") + "</div>")
+        offen = [name for name, da in best.aufbereitung().items() if not da]
+        if offen:
+            teile.append('<div class="karte meldung">Wird noch für schnelle Abfragen aufbereitet: '
+                         f'<code>{escape(", ".join(offen))}</code>. Bis dahin dauern Abfragen länger.</div>')
         if best.pruefung:
             teile.append("<h2>Inhalt</h2>" + _tabelle(best.pruefung))
     teile.append("<h2>Datenordner ändern</h2>" + _formular(str(best.ordner or "")))

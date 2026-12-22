@@ -125,7 +125,9 @@ Ausgelegt für Debian mit 4 GB RAM.
 | Datenordner `daten/` (Basiskarte 3,1 GB, Raster 3,9 GB, davon Weltbevölkerung 3,7 GB) | beliebig, z. B. externe Platte | ca. 7,0 GB |
 | Rohdaten `rohdaten/` | nur auf dem PC | – |
 
-Arbeitsspeicher: Der Periplus-Dienst braucht etwa 200 MB (Straßennamen und Gipfel liegen im Speicher), Caddy wenige MB. Die Raster werden nicht geladen, sondern vom Betriebssystem seitenweise gecacht; die erste Abfrage einer Gegend kann deshalb ein bis mehrere Sekunden dauern, danach sind es Millisekunden.
+Arbeitsspeicher: Der Periplus-Dienst braucht etwa 200 MB (Straßennamen und Gipfel liegen im Speicher), Caddy wenige MB. Dazu kommen einige hundert MB für die kompakten Raster (siehe unten); braucht ein anderes Programm den Platz, gibt das System sie wieder frei.
+
+**Schnell auch auf einer Festplatte (HDD):** Beim ersten Start mit einem Datenordner legt der Server im Hintergrund kompakte Fassungen der Raster an, unter `/var/lib/periplus/kompakt` (einige hundert MB, dauert wenige Minuten). Sie enthalten nur bewohnte Zellen, passen in den Arbeitsspeicher und liefern dieselben Zahlen wie die Originale. Abfragen brauchen damit Millisekunden statt Sekunden und fassen die Festplatte nicht mehr an. Nach neuen Daten erneuert der Server sie von selbst. Ob alle fertig sind, zeigt `/api/info` unter `aufbereitet`. Ein anderer Ablageort lässt sich mit der Umgebungsvariablen `PERIPLUS_KOMPAKT` festlegen.
 
 ## Deployment auf Debian
 

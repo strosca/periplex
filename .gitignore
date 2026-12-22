@@ -8,6 +8,9 @@
 einstellungen.json
 einstellungen.tmp
 
+# Vom Server aufbereitete Raster (api/kompakt.py)
+/kompakt/
+
 # Archive zum Übertragen und halbfertige Downloads
 *.tar
 *.tar.gz

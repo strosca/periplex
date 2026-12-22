@@ -72,20 +72,21 @@ export function faktenBlock(fakten, zustand, titel = 'Mehr dazu') {
 const schmal = matchMedia('(max-width: 820px)');
 
 /**
- * Wie viele Pixel der Karte verdeckt sind. Auf dem Handy liegen oben die Knöpfe und unten
- * Info-Pille und Bedienfeld über der Karte; am Computer ist sie ganz frei.
+ * So viele Pixel vom oberen und unteren Kartenrand halten Inhalte Abstand, damit nichts unter
+ * den Knöpfen oder der Info-Pille liegt. Auf beiden Seiten gleich viel, die Kartenmitte bleibt
+ * also die Mitte. Am Computer ist die Karte ganz frei.
  */
 export function kartenRand(mapEl) {
-  if (!schmal.matches) return { top: 0, right: 0, bottom: 0, left: 0 };
+  if (!schmal.matches) return 0;
   const knoepfe = document.getElementById('karten-aktionen').getBoundingClientRect();
   // offsetTop zählt ab dem Seitenanfang und hängt deshalb nicht vom Scrollstand ab
-  return { top: Math.round(knoepfe.bottom) + 8, right: 0, bottom: Math.max(0, mapEl.clientHeight - document.getElementById('info-pille').offsetTop), left: 0 };
+  const unten = mapEl.clientHeight - document.getElementById('info-pille').offsetTop;
+  return Math.round(Math.max(knoepfe.bottom + 4, unten + 4));
 }
 
 /** Breite und Höhe des sichtbaren Kartenausschnitts. */
 export function freieFlaeche(mapEl) {
-  const r = kartenRand(mapEl);
-  return { breite: mapEl.clientWidth || 800, hoehe: Math.max(120, (mapEl.clientHeight || 600) - r.top - r.bottom) };
+  return { breite: mapEl.clientWidth || 800, hoehe: Math.max(120, (mapEl.clientHeight || 600) - 2 * kartenRand(mapEl)) };
 }
 
 /** Bringt auf dem Handy die Karte wieder ins Blickfeld, wenn das Bedienfeld darüber geschoben ist. */

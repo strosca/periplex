@@ -3,7 +3,7 @@ import * as geo from '../geo.js';
 import { erstelleSuche, filtere } from '../suche.js';
 import { ladeOrte, sucheOrte } from '../orte.js';
 import { TILES } from '../basemap.js';
-import { h, faktenBlock, fmtInt, fmtKm, fmtPop, fmtLat, fmtLon, fmtDauer, norm, toast, loadJSON, mapColors, kartenRand, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
+import { h, faktenBlock, fmtInt, fmtKm, fmtPop, fmtLat, fmtLon, fmtDauer, norm, toast, loadJSON, mapColors, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
 
 const BAND_KM = 50;        // so nah an der Linie gilt eine Stadt als „auf der Linie“
 const NAH_KM = 150;        // Städte direkt am Ausgangspunkt sind keine Überraschung
@@ -360,7 +360,6 @@ export function mountLinie({ panel, mapEl, params, setParams, info }) {
       dragRotate: false,
       pitchWithRotate: false,
     });
-    map.setPadding(kartenRand(mapEl)); // Globus in den sichtbaren Teil der Karte rücken
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.on('click', (e) => setzeOrt(e.lngLat.lat, e.lngLat.lng, ''));
@@ -418,7 +417,7 @@ export function mountLinie({ panel, mapEl, params, setParams, info }) {
     pin(state.lon, state.lat, 'pin-start', kurz(ortsName()));
     if (antipode) pin(antipode.lon, antipode.lat, 'pin-antipode', 'Antipode');
 
-    const ziel = { center: fokus, zoom: globusZoom(fokus[1]), padding: kartenRand(mapEl) };
+    const ziel = { center: fokus, zoom: globusZoom(fokus[1]) };
     if (fliegen === 'sprung') map.jumpTo(ziel);
     else if (fliegen) map.flyTo({ ...ziel, duration: 1200 });
   }

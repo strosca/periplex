@@ -403,8 +403,8 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams, info }) {
   }
 
   function zeigeDeutschland() {
-    map.setPadding(kartenRand(mapEl)); // Deutschland in den sichtbaren Teil der Karte rücken
-    map.fitBounds(DEUTSCHLAND, { padding: 24, animate: false });
+    const rand = kartenRand(mapEl);
+    map.fitBounds(DEUTSCHLAND, { padding: { top: rand + 16, bottom: rand + 16, left: 24, right: 24 }, animate: false });
   }
 
   function baueKarte() {

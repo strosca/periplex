@@ -23,6 +23,7 @@ from .extras import Gipfel, Strassen
 
 ROOT = Path(__file__).resolve().parent.parent
 KONFIG = Path(os.environ.get("PERIPLUS_KONFIG") or ROOT / "einstellungen.json")
+KOMPAKT = Path(os.environ.get("PERIPLUS_KOMPAKT") or KONFIG.parent / "kompakt")   # siehe api/kompakt.py
 
 # (Bereich, Dateien oder Ordner relativ zum Datenordner, Pflicht?)
 TEILE = [
@@ -148,6 +149,29 @@ class Bestand:
         self.fluesse = laden(LaeaRaster, "fluesse")
         self.gipfel = laden(Gipfel)
         self.strassen = laden(Strassen)
+
+        # Kompakte Fassungen nutzen; fehlende im Hintergrund anlegen, so lange gilt das Original
+        fehlend = [x for x in self._alle_raster() if not x.oeffne_kompakt(KOMPAKT)]
+        if fehlend:
+            fehlend.sort(key=lambda x: x.datei.stat().st_size)
+            threading.Thread(target=self._bereite_auf, args=(fehlend,), name="kompakt", daemon=True).start()
+
+    def _alle_raster(self) -> list:
+        return [x for x in (*self.raster.values(), self.schienen, self.fluesse) if x is not None]
+
+    @staticmethod
+    def _bereite_auf(raster: list) -> None:
+        print(f"Periplus: bereite {len(raster)} Raster für schnelle Abfragen auf (einmalig, "
+              f"wenige Minuten) nach {KOMPAKT}", flush=True)
+        for x in raster:
+            try:
+                x.erstelle_kompakt(KOMPAKT)
+            except Exception as err:  # z. B. Platte voll: Dann bleibt es bei der langsamen Abfrage
+                print(f"Periplus: {x.name} konnte nicht aufbereitet werden: {err}", flush=True)
+
+    def aufbereitung(self) -> dict[str, bool]:
+        """Je Raster: Liegt die kompakte Fassung bereit?"""
+        return {x.name: x.kompakt is not None for x in self._alle_raster()}
 
 
 _sperre = threading.Lock()

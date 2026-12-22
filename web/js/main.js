@@ -35,6 +35,8 @@ const info = {
   },
   /** Nur die Zahl, z. B. während sie hochzählt. */
   setzeWert(wert) { info.wert.textContent = wert; },
+  /** Pulsiert, solange auf den Server gewartet wird. */
+  laedt(an) { pille.classList.toggle('laedt', an); },
 };
 pille.append(
   h('span', { class: 'info-punkt' }),
@@ -65,6 +67,7 @@ function render() {
   panel.replaceChildren();
   panel.scrollTop = 0;
   window.scrollTo(0, 0);
+  info.laedt(false);
   info.zeige({ wert: '…', text: '\u00a0' }); // hält den Platz frei, bis das Ergebnis da ist
   document.body.dataset.route = path;
   for (const a of document.querySelectorAll('.nav a')) {

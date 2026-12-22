@@ -150,6 +150,8 @@ for _ in range(60):
     try:
         info = json.load(ohne_proxy.open(sys.argv[1], timeout=5))
         print("bereit" if info["bereit"] else "einrichten")
+        if not all(info["aufbereitet"].values()):
+            print("aufbereitung")
         break
     except Exception:
         time.sleep(0.5)
@@ -170,7 +172,11 @@ else
   [[ "$HOST" == 0.0.0.0 || "$HOST" == :: ]] || ip="$HOST"
   c_ok "Fertig! http://${ip:-localhost}:$PORT/"
 fi
-if [[ "$stand" == einrichten ]]; then
+if [[ "$stand" == *aufbereitung* ]]; then
+  c_info "Die Bevölkerungsdaten werden jetzt einmalig für schnelle Abfragen aufbereitet (wenige Minuten)."
+  echo "   Bis dahin antwortet die App noch langsam. Verlauf: journalctl -u $SERVICE -f"
+fi
+if [[ "$stand" == einrichten* ]]; then
   code="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("code",""))' "$STATE_DIR/einstellungen.json" 2>/dev/null || true)"
   c_warn "Noch kein vollständiger Datenordner gewählt: im Browser /einrichtung öffnen."
   [[ -z "$code" ]] || echo "   Einrichtungscode: $code"

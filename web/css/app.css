@@ -748,7 +748,7 @@ code {
     content: "";
     position: fixed;
     z-index: 5;
-    inset: auto 9px 0;
+    inset: auto 0 0;
     height: calc(var(--nav) + var(--unten) + 34px);
     background: linear-gradient(transparent, var(--surface) 55%);
     pointer-events: none;
@@ -817,13 +817,18 @@ code {
     display: block;
     height: auto;
     position: relative;
-    padding: calc(100svh - var(--ruhe) - var(--pille) - 10px) 8px 0;
+    padding-top: calc(100svh - var(--ruhe) - var(--pille) - 10px);
     pointer-events: none;
   }
   .stage > * { pointer-events: auto; }
-  .map-wrap { position: fixed; inset: 0; min-height: 100lvh; z-index: 0; }
+  /*
+   * Die Karte endet knapp unter der Oberkante des Bedienfelds. So ist ihre Mitte zugleich die
+   * Mitte des sichtbaren Teils. Bitte kein map.setPadding() und keine Höhe über den sichtbaren
+   * Bereich hinaus (100lvh): Damit saßen auf dem iPhone Marker und Kreis gegeneinander versetzt.
+   */
+  .map-wrap { position: fixed; inset: 0 0 auto; height: calc(100svh - var(--ruhe) + 32px); z-index: 0; }
   .maplibregl-ctrl-group { display: none; } /* zum Zoomen reichen zwei Finger */
-  .maplibregl-ctrl-bottom-right { bottom: calc(100lvh - 100svh + var(--ruhe) + var(--pille) + 12px); }
+  .maplibregl-ctrl-bottom-right { bottom: calc(32px + 10px + var(--pille) + 2px); }
   .maplibregl-ctrl-attrib { font-size: 11px; }
   .quellen-karte { display: none; }
 
@@ -836,7 +841,7 @@ code {
     top: calc(var(--oben) + 8px);
     z-index: 3;
     width: fit-content;
-    max-width: calc(100% - 8px);
+    max-width: calc(100% - 24px);
     height: var(--pille);
     margin: 0 auto 10px;
     padding: 0 16px 0 18px;
@@ -844,6 +849,8 @@ code {
     cursor: pointer;
   }
   body.offen .info-pille { background: color-mix(in srgb, var(--surface) 90%, transparent); } /* jetzt liegt Text darunter */
+  .info-pille.laedt .info-punkt { animation: laedt 0.9s ease-in-out infinite alternate; }
+  .info-pille.laedt .info-wert { opacity: 0.5; }
   .info-pille > svg { flex: none; color: var(--ink-2); transition: transform 0.2s; }
   body.offen .info-pille > svg { transform: rotate(180deg); }
   .info-punkt { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--punkt); }
@@ -859,13 +866,13 @@ code {
     z-index: 2;
     min-height: calc(100svh - var(--oben) - var(--pille) - 26px);
     overflow: visible;
-    border: 1px solid var(--glas-rand);
-    border-bottom: 0;
+    border: 0;
+    border-top: 1px solid var(--glas-rand);
     border-radius: 30px 30px 0 0;
     background: var(--surface);
     box-shadow: var(--shadow);
   }
-  .panel-inner { padding: 14px 16px calc(var(--nav) + var(--unten) + 28px); }
+  .panel-inner { padding: 14px 20px calc(var(--nav) + var(--unten) + 28px); }
   .panel h1, .panel .lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .panel .ergebnis-pille > .zahl, .panel .ergebnis-pille > .zahl-text, .panel .ort { display: none; } /* steht in der Info-Pille */
   .ergebnis { padding: 0; }
@@ -919,6 +926,8 @@ code {
 
   .toast { bottom: calc(var(--unten) + var(--nav) + 14px); border-radius: 99px; padding: 11px 18px; white-space: nowrap; }
 }
+
+@keyframes laedt { to { opacity: 0.25; transform: scale(0.6); } }
 
 @media (max-width: 359px) {
   .nav a { min-width: 0; padding: 0 12px; }

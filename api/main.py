@@ -12,6 +12,7 @@ Wo der Datenordner liegt, wird auf der Seite /einrichtung festgelegt (siehe api/
 Umgebungsvariablen (alle optional):
     PERIPLUS_KONFIG  Einstellungsdatei (Standard: einstellungen.json im Projekt)
     PERIPLUS_DATEN   Datenordner, solange auf /einrichtung keiner gewählt wurde
+    PERIPLUS_KOMPAKT Ablage der kompakten Raster (Standard: kompakt/ neben der Einstellungsdatei)
     PERIPLUS_WEB     Frontend-Code (Standard: web/ im Projekt)
 """
 from __future__ import annotations
@@ -104,6 +105,7 @@ def info():
         "raster": {name: raster.meta if raster else None for name, raster in d.raster.items()},
         "max_radius_km": MAX_RADIUS_KM,
         "bereit": d.bereit,
+        "aufbereitet": d.aufbereitung(),   # Raster mit schneller, kompakter Fassung
     }
 
 

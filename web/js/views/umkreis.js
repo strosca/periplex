@@ -3,7 +3,7 @@ import * as geo from '../geo.js';
 import { erstelleKarte, rasterKacheln } from '../basemap.js';
 import { erstelleSuche, filtere } from '../suche.js';
 import { ladeOrte, sucheOrte, naechsterOrt } from '../orte.js';
-import { h, faktenBlock, fmtInt, fmt1, fmtKm, fmtPop, norm, toast, loadJSON, mapColors, kartenRand, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
+import { h, faktenBlock, fmtInt, fmt1, fmtKm, fmtPop, norm, toast, loadJSON, mapColors, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
 
 const R_MIN = 1;
 const R_MAX = 5000;
@@ -204,6 +204,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
     if (laeuft) { offen = true; return; }
     laeuft = true;
     const { lat, lon, r } = state;
+    const warten = setTimeout(() => { if (!destroyed) info.laedt(true); }, 250);
     try {
       const res = await fetch(`api/einwohner?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&r=${r}`);
       if (!res.ok) throw new Error(res.status);
@@ -219,6 +220,8 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
         vergleiche.replaceChildren();
       }
     } finally {
+      clearTimeout(warten);
+      if (!destroyed) info.laedt(false);
       laeuft = false;
       if (offen && !destroyed) { offen = false; frage(); }
     }
@@ -348,7 +351,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
   function ebenen() {
     const c = mapColors();
     if (map.getSource('kreis')) return;
-    map.addSource('kreis', { type: 'geojson', data: kreisDaten() });
+    map.addSource('kreis', { type: 'geojson', data: kreisDaten(), tolerance: 0 });
     map.addLayer({ id: 'kreis-flaeche', type: 'fill', source: 'kreis', paint: { 'fill-color': c.breite, 'fill-opacity': 0.13 } });
     map.addLayer({ id: 'kreis-rand', type: 'line', source: 'kreis', paint: { 'line-color': c.breite, 'line-width': 2.5 } });
     karteBereit = true;
@@ -405,7 +408,6 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
       onStil: () => { ebenen(); zeichne(); },
     });
     map = karte.map;
-    map.setPadding(kartenRand(mapEl)); // Mittelpunkt in den sichtbaren Teil der Karte rücken
     mitte = new maplibregl.Marker({ element: h('div', { class: 'griff griff-mitte', title: 'Mittelpunkt verschieben' }), draggable: true })
       .setLngLat([state.lon, state.lat]).addTo(map);
     griff = new maplibregl.Marker({ element: h('div', { class: 'griff griff-radius', title: 'Radius ziehen' }, h('span', {})), draggable: true })
@@ -439,7 +441,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
 
   function passeEin(animiert) {
     if (!map) return;
-    const ziel = { center: [state.lon, state.lat], zoom: passZoom(), padding: kartenRand(mapEl) };
+    const ziel = { center: [state.lon, state.lat], zoom: passZoom() };
     if (animiert) map.easeTo({ ...ziel, duration: 700 });
     else map.jumpTo(ziel);
   }
@@ -480,15 +482,13 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, inf
     ctx.fillStyle = c.surface;
     ctx.fillRect(0, 0, B, H);
 
-    // rechts: quadratischer Kartenausschnitt um die Mitte des sichtbaren Kartenteils
+    // rechts: quadratischer Kartenausschnitt um die Bildmitte
     const bild = await kartenBild();
     const kx = B - H;
     if (bild) {
-      const verdeckt = kartenRand(mapEl);
-      const dichte = bild.height / mapEl.clientHeight;
-      const hoehe = bild.height - (verdeckt.top + verdeckt.bottom) * dichte;
-      const seite = Math.min(bild.width, hoehe);
-      ctx.drawImage(bild, (bild.width - seite) / 2, verdeckt.top * dichte + (hoehe - seite) / 2, seite, seite, kx, 0, H, H);
+      const { hoehe } = freieFlaeche(mapEl); // auf dem Handy ohne den verdeckten Teil
+      const seite = Math.min(bild.width, (bild.height * hoehe) / mapEl.clientHeight);
+      ctx.drawImage(bild, (bild.width - seite) / 2, (bild.height - seite) / 2, seite, seite, kx, 0, H, H);
     } else {
       ctx.fillStyle = c.ocean;
       ctx.fillRect(kx, 0, H, H);
