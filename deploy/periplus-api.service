@@ -1,4 +1,4 @@
-# systemd-Dienst für Periplus. Nach /etc/systemd/system/ kopieren.
+# systemd-Dienst für Periplus. Vorlage: install.sh trägt Benutzer, Ordner, Adresse und Port ein.
 #
 # Der Dienst liefert API und App aus. Den Datenordner (z. B. auf einer externen Platte
 # unter /mnt/…) legst du danach im Browser auf der Seite /einrichtung fest; der dafür

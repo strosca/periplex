@@ -20,6 +20,7 @@ periplus/              ← Git-Repository (nur Code, unter 1 MB)
   api/                   Python-Server (FastAPI): API, Auslieferung, Seite /einrichtung
   pipeline/              Skripte, die alle Daten herunterladen und aufbereiten
   deploy/                Caddyfile und systemd-Dienst für den Server
+  install.sh             Installation und Update auf dem Server (uninstall.sh entfernt alles wieder)
   tools/                 Entwicklungshelfer (Screenshots im Headless-Browser)
 
   daten/                 ← von der Pipeline erzeugt, nicht im Repository. Kommt auf den Server.
@@ -128,20 +129,19 @@ Arbeitsspeicher: Der Periplus-Dienst braucht etwa 200 MB (Straßennamen und Gipf
 
 ## Deployment auf Debian
 
-Die Schritte gehen von Debian 12 und einem Benutzer mit `sudo` aus. Der Code kommt per `git clone`, der Datenordner per SFTP, z. B. auf eine externe Platte. Platzhalter: `DEIN-REPO` (Adresse des Git-Repositorys), `/mnt/platte` (Einhängepunkt der Platte).
+Die Schritte gehen von Debian 12 und einem Benutzer mit `sudo` aus. Der Code kommt per `git clone`, der Datenordner per SFTP, z. B. auf eine externe Platte (Platzhalter: `/mnt/platte`).
 
-### 1. Pakete, Benutzer und Code
+### 1. Installieren
 
 ```bash
-sudo apt update
-sudo apt install -y python3-venv git caddy
-sudo useradd --system --home /opt/periplus --shell /usr/sbin/nologin periplus
-sudo git clone DEIN-REPO /opt/periplus
-sudo chown -R $USER: /opt/periplus
-cd /opt/periplus
-python3 -m venv .venv
-.venv/bin/pip install -r api/requirements.txt
+sudo apt install -y git
+git clone https://github.com/strosca/periplex.git periplus && cd periplus
+sudo bash install.sh                 # Port 8000
+# oder z. B.:
+sudo bash install.sh --port 9000
 ```
+
+Der Installer legt den Benutzer `periplus` an, kopiert das Programm nach `/opt/periplus`, installiert die Python-Pakete und richtet den Dienst `periplus-api` ein. Am Ende zeigt er die Adresse und den Einrichtungscode für Schritt 4 an.
 
 ### 2. Externe Platte einbinden und Datenordner übertragen
 
@@ -167,22 +167,15 @@ tar -xf daten.tar && rm daten.tar
 sudo chmod -R a+rX /mnt/platte/periplus     # Dienst-Benutzer darf lesen (bei ext4)
 ```
 
-### 3. Dienst starten
+### 3. Webserver (optional)
+
+Ohne Webserver läuft die App unter `http://<Server-IP>:8000/`. Für Port 80 oder HTTPS kommt Caddy davor (bei anderem Port die Zeile `reverse_proxy` im Caddyfile anpassen):
 
 ```bash
-sudo cp /opt/periplus/deploy/periplus-api.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now periplus-api
-journalctl -u periplus-api | grep Einrichtungscode
-```
-
-Den Code für Schritt 5 notieren (er steht auch in `/var/lib/periplus/einstellungen.json`).
-
-### 4. Webserver
-
-```bash
-sudo cp /opt/periplus/deploy/Caddyfile /etc/caddy/Caddyfile
+sudo apt install -y caddy
+sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
 sudo systemctl reload caddy
+sudo bash install.sh --host 127.0.0.1   # App nur noch über Caddy erreichbar
 ```
 
 Die App ist damit unter `http://<Server-IP>/` erreichbar. Falls eine Firewall aktiv ist: `sudo ufw allow 80/tcp` (mit Domain zusätzlich 443).
@@ -190,14 +183,21 @@ Die App ist damit unter `http://<Server-IP>/` erreichbar. Falls eine Firewall ak
 - **Ohne Domain (Heimnetz):** Caddyfile so lassen. Alles funktioniert bis auf den Standort-Knopf, weil Browser den Standort nur über HTTPS herausgeben.
 - **Mit Domain:** In der Zeile `:80 {` die eigene Domain eintragen und deren DNS-Eintrag auf den Server zeigen lassen. Caddy holt und erneuert das HTTPS-Zertifikat selbst.
 
-### 5. Datenordner im Browser festlegen
+### 4. Datenordner im Browser festlegen
 
-`http://<Server-IP>/` öffnen – solange kein vollständiger Datenordner gewählt ist, leitet die App auf `/einrichtung` weiter. Dort den Pfad eintragen (z. B. `/mnt/platte/periplus/daten`) und den Einrichtungscode. Der Server prüft, ob alle nötigen Teile da und lesbar sind, zeigt eine Übersicht und übernimmt den Ordner sofort – ohne Neustart.
+Die App im Browser öffnen – solange kein vollständiger Datenordner gewählt ist, leitet die App auf `/einrichtung` weiter. Dort den Pfad eintragen (z. B. `/mnt/platte/periplus/daten`) und den Einrichtungscode. Der Server prüft, ob alle nötigen Teile da und lesbar sind, zeigt eine Übersicht und übernimmt den Ordner sofort – ohne Neustart.
 
 ### Updates
 
-- **Code:** `cd /opt/periplus && git pull && sudo systemctl restart periplus-api`
+- **Code:** im geklonten Ordner die neue Version ziehen und den Installer erneut aufrufen. Port, Einstellungen und Datenordner bleiben erhalten.
+
+  ```bash
+  git pull && sudo bash install.sh
+  ```
+
+  Wurde das Repository früher direkt nach `/opt/periplus` geklont, dort ausführen; der Installer erkennt das und lässt den Code an Ort und Stelle.
 - **Daten:** Neuen `daten/`-Ordner wie in Schritt 2 übertragen. Am einfachsten in einen neuen Ordner (z. B. `/mnt/platte/periplus/daten-2027-01`) und auf `/einrichtung` auf diesen umstellen – die App läuft dabei ohne Unterbrechung weiter, danach kann der alte Ordner weg. Wurde der Inhalt am selben Ort ersetzt: auf `/einrichtung` „Nur neu einlesen“.
+- **Entfernen:** `sudo bash uninstall.sh` (mit `--purge` auch die Einstellungen). Der Datenordner bleibt immer liegen.
 - Probleme: `sudo systemctl status periplus-api caddy` und `journalctl -u periplus-api -e`.
 
 ### Datenschutz
