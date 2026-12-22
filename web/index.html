@@ -2,27 +2,32 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Periplus – Geografie zum Staunen</title>
   <meta name="description" content="Wie viele Menschen leben um dich herum? Was liegt auf deiner Linie? Wo enden Orte auf -ingen? Kleine Aha-Momente über Geografie.">
   <meta name="color-scheme" content="light dark">
+  <!-- Kein apple-mobile-web-app-status-bar-style: „black-translucent“ würde den iOS-Weichzeichner erzwingen (siehe .statusleiste) -->
+  <meta name="apple-mobile-web-app-title" content="Periplus">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <div class="statusleiste" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="#/" aria-label="Periplus, Startseite">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.75 12h18.5M12 2.75c-3.2 3-3.2 15.500 0 18.500M12 2.75c3.200 3 3.200 15.500 0 18.500" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
       <span>Periplus</span>
     </a>
-    <nav class="nav" aria-label="Funktionen">
+    <nav class="nav glas" aria-label="Funktionen">
       <a href="#/umkreis" data-route="umkreis">Umkreis</a>
       <a href="#/linie" data-route="linie">Linie</a>
       <a href="#/ortsnamen" data-route="ortsnamen">Ortsnamen</a>
     </nav>
-    <div class="topbar-actions">
+    <div class="topbar-actions glas">
       <button class="ghost" id="btn-quellen" type="button">Info<span class="nur-breit"> &amp; Quellen</span></button>
       <button class="icon-btn" id="btn-theme" type="button" aria-label="Hell- und Dunkelmodus umschalten" title="Hell/Dunkel">
         <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -32,8 +37,9 @@
   </header>
 
   <main class="stage">
+    <button type="button" id="info-pille" class="info-pille glas"></button>
     <aside class="panel" id="panel" aria-live="polite"></aside>
-    <div class="map-wrap"><div id="map" class="map"></div><div id="karten-aktionen" class="karten-aktionen"></div></div>
+    <div class="map-wrap"><div id="map" class="map"></div><div id="karten-aktionen" class="karten-aktionen glas"></div></div>
   </main>
 
   <dialog id="quellen" class="dialog">

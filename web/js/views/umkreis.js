@@ -3,12 +3,15 @@ import * as geo from '../geo.js';
 import { erstelleKarte, rasterKacheln } from '../basemap.js';
 import { erstelleSuche, filtere } from '../suche.js';
 import { ladeOrte, sucheOrte, naechsterOrt } from '../orte.js';
-import { h, faktenBlock, fmtInt, fmt1, fmtKm, fmtPop, norm, toast, loadJSON, mapColors } from '../ui.js';
+import { h, faktenBlock, fmtInt, fmt1, fmtKm, fmtPop, norm, toast, loadJSON, mapColors, kartenRand, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
 
 const R_MIN = 1;
 const R_MAX = 5000;
 const START = { lat: 50.1109, lon: 8.6821, r: 25, name: 'Frankfurt am Main' };
 const SCHNELL = [10, 100, 500, 2000, 5000];
+const SYMBOL_KARTE = 'M9 4.500L3.500 7v12.500L9 17l6 2.500 5.500-2.500V4.500L15 7 9 4.500zM9 4.500V17M15 7v12.500';
+const SYMBOL_GLOBUS = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-3.200 3-3.200 15 0 18M12 3c3.200 3 3.200 15 0 18';
+const SYMBOL_TEILEN = 'M12 15V3.500M8 7l4-3.500L16 7M6.500 11H5v9.500h14V11h-1.500';
 const LAT_MAX = 84; // so weit nach Norden und Süden darf der Mittelpunkt liegen
 
 // Kennzahlen, zwischen denen sich umschalten lässt
@@ -59,7 +62,7 @@ function ladeDaten() {
   return daten;
 }
 
-export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
+export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen, info }) {
   const hatOrt = params.has('lat') && params.has('lon');
   const state = {
     lat: begrenze(parseFloat(params.get('lat')), -LAT_MAX, LAT_MAX, START.lat),
@@ -86,7 +89,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
   const schnell = h('div', { class: 'chips' }, SCHNELL.map((km) => h('button', {
     type: 'button', class: 'chip', 'data-km': km, onclick: () => { state.r = km; aktualisiere({ einpassen: true }); },
   }, `${km} km`)));
-  const vergleiche = h('div', {});
+  const vergleiche = h('div', { 'data-details': true });
   const metrikWahl = h('div', { class: 'tabs', role: 'tablist' }, METRIKEN.map(([id, text]) => h('button', {
     type: 'button', role: 'tab', class: 'tab', 'data-metrik': id,
     onclick: () => { state.metrik = id; if (state.ergebnis) zeigeErgebnis(state.ergebnis); zeigeEbenen(); aktualisiere({ ohneAbfrage: true }); },
@@ -108,6 +111,8 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     },
   });
 
+  const quellenPanel = h('div', { class: 'quellen-panel', hidden: true }); // Herkunft der Zahl, Handy-Ansicht
+
   regler.addEventListener('input', () => { state.r = reglerZuKm(+regler.value); aktualisiere({}); });
   regler.addEventListener('change', () => aktualisiere({ einpassen: true }));
 
@@ -121,9 +126,10 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
       h('div', { class: 'radius' },
         h('div', { class: 'radius-kopf' }, h('label', { class: 'eyebrow' }, 'Radius'), reglerWert),
         regler, schnell),
-      h('div', { class: 'ergebnis' }, zahl, zahlText, ortZeile),
+      h('div', { class: 'ergebnis ergebnis-pille' }, zahl, zahlText, ortZeile),
       vergleiche,
       dichteZeile, dichteLegende,
+      quellenPanel,
     ),
   );
   // Herkunft der Zahl, unten rechts auf der Karte
@@ -132,8 +138,8 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
 
   function zeigeAktionen() {
     setAktionen([
-      { text: state.globus ? 'Flache Karte' : 'Globus', titel: 'Zwischen Globus und flacher Karte wechseln', onclick: wechsleAnsicht },
-      { text: 'Bild', titel: 'Ergebnis als Bild teilen oder speichern', onclick: () => teileBild() },
+      { text: state.globus ? 'Flache Karte' : 'Globus', titel: 'Zwischen Globus und flacher Karte wechseln', symbol: state.globus ? SYMBOL_KARTE : SYMBOL_GLOBUS, onclick: wechsleAnsicht },
+      { text: 'Bild', titel: 'Ergebnis als Bild teilen oder speichern', symbol: SYMBOL_TEILEN, onclick: () => teileBild() },
     ]);
   }
   function wechsleAnsicht() {
@@ -172,6 +178,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     state.name = name;
     state.ortEinw = einw?.n ?? 0;
     state.ortBallungsraum = !!einw?.ballungsraum;
+    if (einpassen) zeigeKarte();
     aktualisiere({ einpassen });
   }
 
@@ -207,6 +214,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
       console.error(err);
       if (!destroyed) {
         zahl.textContent = '–';
+        info.zeige({ wert: '–', text: 'Keine Verbindung zum Server' });
         zahlText.textContent = 'Die Einwohnerzahl konnte nicht abgefragt werden. Läuft die API?';
         vergleiche.replaceChildren();
       }
@@ -228,6 +236,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
       const p = dauer ? Math.min(1, (t - start) / dauer) : 1;
       gezeigt = Math.round(von + (zielwert - von) * (1 - (1 - p) ** 3));
       zahl.textContent = fmtInt(gezeigt) + einheit;
+      info.setzeWert(zahl.textContent);
       if (p < 1) animation = requestAnimationFrame(schritt);
     };
     animation = requestAnimationFrame(schritt);
@@ -238,13 +247,16 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     state.ergebnis = erg;
     const name = ortsName();
     const wo = `im Umkreis von ${fmtRadius(state.r)}${name ? ` um ${name}` : ''}`;
+    const kurzWo = `${fmtRadius(state.r)}${name ? ` um ${name}` : ' Umkreis'}`;
     let saetze = [];
     if (state.metrik === 'einwohner') {
+      info.zeige({ einheit: erg.einwohner === 1 ? 'Mensch' : 'Menschen', text: kurzWo });
       zaehleAuf(erg.einwohner);
       zahlText.textContent = `${erg.einwohner === 1 ? 'Mensch lebt' : 'Menschen leben'} ${wo}.`;
       saetze = d ? baueVergleiche(erg, state.r, d.vergleiche, ganzInDeutschland()) : [];
     } else if (state.metrik === 'gipfel') {
       const g = erg.gipfel;
+      info.zeige({ einheit: g ? g.name : 'kein Gipfel', text: kurzWo });
       if (g) {
         zaehleAuf(g.hoehe, '\u00a0m');
         zahlText.textContent = `hoch ist ${g.name}, der höchste benannte Gipfel ${wo}.`;
@@ -258,8 +270,11 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     } else {
       const km = state.metrik === 'schienen' ? erg.schienen_km : erg.fluesse_km;
       const was = state.metrik === 'schienen' ? 'Gleise' : 'Flüsse und Kanäle';
+      info.zeige({ einheit: state.metrik === 'schienen' ? 'Gleise' : 'Flüsse', text: kurzWo });
       if (km == null) {
+        cancelAnimationFrame(animation);
         zahl.textContent = '–';
+        info.setzeWert('–');
         zahlText.textContent = 'Diese Daten fehlen. Wurde pipeline/45_netze.py ausgeführt?';
       } else {
         zaehleAuf(Math.round(km), '\u00a0km');
@@ -292,7 +307,8 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
       zeilen = [['osm', 'OpenStreetMap', 'nur Deutschland · November 2026', '']];
     }
     quellenKarte.hidden = !zeilen.length;
-    quellenKarte.replaceChildren(
+    quellenPanel.hidden = !zeilen.length;
+    for (const ziel of [quellenKarte, quellenPanel]) ziel.replaceChildren(
       h('div', { class: 'eyebrow' }, state.metrik === 'einwohner' ? 'Zusammengezählt aus' : 'Quelle'),
       ...zeilen.map(([id, name, art, wert]) => h('div', { class: `quelle quelle-${id}` },
         h('span', { class: 'quelle-farbe' }),
@@ -389,6 +405,7 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
       onStil: () => { ebenen(); zeichne(); },
     });
     map = karte.map;
+    map.setPadding(kartenRand(mapEl)); // Mittelpunkt in den sichtbaren Teil der Karte rücken
     mitte = new maplibregl.Marker({ element: h('div', { class: 'griff griff-mitte', title: 'Mittelpunkt verschieben' }), draggable: true })
       .setLngLat([state.lon, state.lat]).addTo(map);
     griff = new maplibregl.Marker({ element: h('div', { class: 'griff griff-radius', title: 'Radius ziehen' }, h('span', {})), draggable: true })
@@ -414,14 +431,15 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
 
   /** Zoomstufe, bei der der Kreis gut in die Kartenfläche passt (gilt für Globus und flache Karte). */
   function passZoom() {
-    const platz = 0.78 * Math.min(mapEl.clientWidth || 800, mapEl.clientHeight || 600);
+    const flaeche = freieFlaeche(mapEl);
+    const platz = 0.78 * Math.min(flaeche.breite, flaeche.hoehe);
     const kmJePixelBeiZoom0 = (40075 * Math.cos((state.lat * Math.PI) / 180)) / 512;
     return Math.max(0.5, Math.min(13, Math.log2((platz * kmJePixelBeiZoom0) / (2 * state.r))));
   }
 
   function passeEin(animiert) {
     if (!map) return;
-    const ziel = { center: [state.lon, state.lat], zoom: passZoom() };
+    const ziel = { center: [state.lon, state.lat], zoom: passZoom(), padding: kartenRand(mapEl) };
     if (animiert) map.easeTo({ ...ziel, duration: 700 });
     else map.jumpTo(ziel);
   }
@@ -462,12 +480,15 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     ctx.fillStyle = c.surface;
     ctx.fillRect(0, 0, B, H);
 
-    // rechts: quadratischer Kartenausschnitt um die Bildmitte
+    // rechts: quadratischer Kartenausschnitt um die Mitte des sichtbaren Kartenteils
     const bild = await kartenBild();
     const kx = B - H;
     if (bild) {
-      const seite = Math.min(bild.width, bild.height);
-      ctx.drawImage(bild, (bild.width - seite) / 2, (bild.height - seite) / 2, seite, seite, kx, 0, H, H);
+      const verdeckt = kartenRand(mapEl);
+      const dichte = bild.height / mapEl.clientHeight;
+      const hoehe = bild.height - (verdeckt.top + verdeckt.bottom) * dichte;
+      const seite = Math.min(bild.width, hoehe);
+      ctx.drawImage(bild, (bild.width - seite) / 2, verdeckt.top * dichte + (hoehe - seite) / 2, seite, seite, kx, 0, H, H);
     } else {
       ctx.fillStyle = c.ocean;
       ctx.fillRect(kx, 0, H, H);
@@ -564,11 +585,13 @@ export function mountUmkreis({ panel, mapEl, params, setParams, setAktionen }) {
     mapEl.replaceChildren(h('p', { class: 'karten-fehler' }, 'Die Karte konnte nicht geladen werden. Wurde pipeline/30_basiskarte.py ausgeführt?'));
   }
   aktualisiere({});
+  const abmelden = beiLayoutwechsel(() => { map?.resize(); passeEin(false); });
 
   return {
     onTheme() { karteBereit = false; karte?.wechsleTheme(); },
     destroy() {
       destroyed = true;
+      abmelden();
       cancelAnimationFrame(animation);
       mitte?.remove();
       griff?.remove();

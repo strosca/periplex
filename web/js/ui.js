@@ -67,6 +67,50 @@ export function faktenBlock(fakten, zustand, titel = 'Mehr dazu') {
   return h('div', { class: 'fakten' }, karte, details);
 }
 
+// ---------- Handy-Ansicht: Karte vollflächig, Bedienung schwebt darüber ----------
+
+const schmal = matchMedia('(max-width: 820px)');
+
+/**
+ * Wie viele Pixel der Karte verdeckt sind. Auf dem Handy liegen oben die Knöpfe und unten
+ * Info-Pille und Bedienfeld über der Karte; am Computer ist sie ganz frei.
+ */
+export function kartenRand(mapEl) {
+  if (!schmal.matches) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const knoepfe = document.getElementById('karten-aktionen').getBoundingClientRect();
+  // offsetTop zählt ab dem Seitenanfang und hängt deshalb nicht vom Scrollstand ab
+  return { top: Math.round(knoepfe.bottom) + 8, right: 0, bottom: Math.max(0, mapEl.clientHeight - document.getElementById('info-pille').offsetTop), left: 0 };
+}
+
+/** Breite und Höhe des sichtbaren Kartenausschnitts. */
+export function freieFlaeche(mapEl) {
+  const r = kartenRand(mapEl);
+  return { breite: mapEl.clientWidth || 800, hoehe: Math.max(120, (mapEl.clientHeight || 600) - r.top - r.bottom) };
+}
+
+/** Bringt auf dem Handy die Karte wieder ins Blickfeld, wenn das Bedienfeld darüber geschoben ist. */
+export function zeigeKarte() {
+  if (!schmal.matches || !window.scrollY) return;
+  window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/** Meldet, wenn sich die Fläche ändert (Handy gedreht, Fenster schmaler gezogen). Liefert eine Abmeldefunktion. */
+export function beiLayoutwechsel(fn) {
+  schmal.addEventListener('change', fn);
+  return () => schmal.removeEventListener('change', fn);
+}
+
+/** Linien-Symbol aus einem SVG-Pfad (24 × 24). */
+export function symbol(pfad, groesse = 20) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const p = document.createElementNS(ns, 'path');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: groesse, height: groesse, 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  for (const [k, v] of Object.entries({ d: pfad, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })) p.setAttribute(k, v);
+  svg.append(p);
+  return svg;
+}
+
 let toastTimer;
 export function toast(text) {
   const node = document.getElementById('toast');

@@ -3,7 +3,7 @@ import * as geo from '../geo.js';
 import { erstelleSuche, filtere } from '../suche.js';
 import { ladeOrte, sucheOrte } from '../orte.js';
 import { TILES } from '../basemap.js';
-import { h, faktenBlock, fmtInt, fmtKm, fmtPop, fmtLat, fmtLon, fmtDauer, norm, toast, loadJSON, mapColors } from '../ui.js';
+import { h, faktenBlock, fmtInt, fmtKm, fmtPop, fmtLat, fmtLon, fmtDauer, norm, toast, loadJSON, mapColors, kartenRand, freieFlaeche, zeigeKarte, beiLayoutwechsel } from '../ui.js';
 
 const BAND_KM = 50;        // so nah an der Linie gilt eine Stadt als „auf der Linie“
 const NAH_KM = 150;        // Städte direkt am Ausgangspunkt sind keine Überraschung
@@ -28,7 +28,7 @@ function ladeDaten() {
   return daten;
 }
 
-export function mountLinie({ panel, mapEl, params, setParams }) {
+export function mountLinie({ panel, mapEl, params, setParams, info }) {
   const state = {
     lat: clamp(parseFloat(params.get('lat')), -85, 85, START.lat),
     lon: clamp(parseFloat(params.get('lon')), -180, 180, START.lon),
@@ -50,7 +50,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
     onWahl: (s) => setzeOrt(s.lat, s.lon, s.name),
   });
   const ortBox = h('div', { class: 'ort' });
-  const tabBar = h('div', { class: 'tabs', role: 'tablist' },
+  const tabBar = h('div', { class: 'tabs', role: 'tablist', 'data-details': true },
     TABS.map(([id, label]) => h('button', {
       type: 'button', role: 'tab', 'data-tab': id, class: `tab tab-${id}`,
       onclick: () => { state.tab = id; update(true); },
@@ -65,7 +65,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
         suche,
         h('button', { type: 'button', class: 'btn btn-quiet', title: 'Meinen Standort verwenden', onclick: standort },
           icon('M12 2v3m0 14v3M2 12h3m14 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'), h('span', {}, 'Standort'))),
-      h('p', { class: 'hint' }, 'Oder einfach auf den Globus klicken.'),
+      h('p', { class: 'hint' }, 'Oder einfach auf den Globus tippen.'),
       ortBox, tabBar, inhalt),
   );
 
@@ -82,6 +82,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
     state.lat = clamp(lat, -85, 85, START.lat);
     state.lon = geo.wrapLon(lon);
     state.name = name;
+    zeigeKarte();
     update(true);
   }
 
@@ -151,6 +152,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
         h('div', { class: 'ort-name' }, name),
         h('div', { class: 'ort-koord' }, `${fmtLat(state.lat)} · ${fmtLon(state.lon)}`)),
     );
+    info.zeige({ wert: name, text: `${fmtLat(state.lat)} · ${fmtLon(state.lon)}`, farbe: state.tab === 'laenge' ? 'var(--c-laenge)' : state.tab === 'antipode' ? 'var(--ink)' : '' });
     for (const b of tabBar.children) b.setAttribute('aria-selected', String(b.dataset.tab === state.tab));
     panel.dataset.tab = state.tab;
 
@@ -282,7 +284,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
   function staedteListe(liste) {
     if (!liste.length) return null;
     return h('ul', { class: 'staedte' }, liste.map((s) => h('li', {},
-      h('button', { type: 'button', onclick: () => map?.flyTo({ center: [s.lon, s.lat], zoom: 5 }) },
+      h('button', { type: 'button', onclick: () => { zeigeKarte(); map?.flyTo({ center: [s.lon, s.lat], zoom: 5 }); } },
         h('span', { class: 'stadt-name' }, s.name, h('span', { class: 'muted' }, ` · ${s.land}`)),
         h('span', { class: 'stadt-info' }, `${fmtPop(s.pop)} Einw. · ${s.versatzText}`)))));
   }
@@ -358,6 +360,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
       dragRotate: false,
       pitchWithRotate: false,
     });
+    map.setPadding(kartenRand(mapEl)); // Globus in den sichtbaren Teil der Karte rücken
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map.on('click', (e) => setzeOrt(e.lngLat.lat, e.lngLat.lng, ''));
@@ -380,7 +383,8 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
    * bestimmt: 417 px Durchmesser bei Zoom 1,6 am Äquator).
    */
   function globusZoom(lat) {
-    const platz = 0.82 * Math.min(mapEl.clientWidth, mapEl.clientHeight);
+    const { breite, hoehe } = freieFlaeche(mapEl);
+    const platz = 0.82 * Math.min(breite, hoehe);
     const cos = Math.cos((Math.min(75, Math.abs(lat)) * Math.PI) / 180);
     return 1.6 + Math.log2(platz / 417) + 0.85 * Math.log2(cos);
   }
@@ -414,7 +418,7 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
     pin(state.lon, state.lat, 'pin-start', kurz(ortsName()));
     if (antipode) pin(antipode.lon, antipode.lat, 'pin-antipode', 'Antipode');
 
-    const ziel = { center: fokus, zoom: globusZoom(fokus[1]) };
+    const ziel = { center: fokus, zoom: globusZoom(fokus[1]), padding: kartenRand(mapEl) };
     if (fliegen === 'sprung') map.jumpTo(ziel);
     else if (fliegen) map.flyTo({ ...ziel, duration: 1200 });
   }
@@ -451,10 +455,13 @@ export function mountLinie({ panel, mapEl, params, setParams }) {
       inhalt.replaceChildren(h('p', { class: 'fehler' }, 'Die Weltdaten konnten nicht geladen werden. Wurde die Datenpipeline schon ausgeführt?'));
     });
 
+  const abmelden = beiLayoutwechsel(() => { map?.resize(); update('sprung'); });
+
   return {
     onTheme,
     destroy() {
       destroyed = true;
+      abmelden();
       tip.remove();
       for (const m of markers.splice(0)) m.remove();
       map?.remove();

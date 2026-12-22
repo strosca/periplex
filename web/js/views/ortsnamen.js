@@ -2,7 +2,7 @@
 import { erstelleKarte, rasterKacheln } from '../basemap.js';
 import { haversine } from '../geo.js';
 import { ladeOrte } from '../orte.js';
-import { h, fmtInt, fmt1, loadJSON, mapColors } from '../ui.js';
+import { h, fmtInt, fmt1, loadJSON, mapColors, kartenRand, zeigeKarte, beiLayoutwechsel } from '../ui.js';
 
 const START = '-ingen';
 const MAX_GRUPPEN = 3;
@@ -121,7 +121,7 @@ function findeAuffaelligkeiten(g, laender, alleProLand, d, sache) {
   return { saetze: saetze.slice(0, 3), fluss };
 }
 
-export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
+export function mountOrtsnamen({ panel, mapEl, params, setParams, info }) {
   const state = {
     art: params.get('art') === 'strassen' ? 'strassen' : 'orte',
     q: params.has('q') ? params.get('q') : START,
@@ -161,7 +161,7 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
   };
   const auffSchalter = schalter('auff-schalter', 'Auffälligkeiten erkennen', (an) => { state.auffaellig = an; aktualisiere(); });
   const flussSchalter = schalter('fluss-schalter', 'Flüsse hervorheben', (an) => { state.fluesse = an; zeichne(); merke(); });
-  const ergebnis = h('div', { class: 'inhalt' }, h('p', { class: 'muted' }, 'Lade Ortsnamen …'));
+  const ergebnis = h('div', { class: 'inhalt', 'data-details': true }, h('p', { class: 'muted' }, 'Lade Ortsnamen …'));
   const entdecken = h('div', { class: 'chips' });
 
   let timer;
@@ -210,7 +210,7 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
     }, m)));
     entdecken.replaceChildren(...d.entdecken.map((e) => h('button', {
       type: 'button', class: 'chip chip-entdecken',
-      onclick: () => { state.art = e.art ?? 'orte'; state.q = e.q; state.fluesse = null; input.value = e.q; aktualisiere(); panel.scrollTop = 0; },
+      onclick: () => { state.art = e.art ?? 'orte'; state.q = e.q; state.fluesse = null; input.value = e.q; aktualisiere(); panel.scrollTop = 0; zeigeKarte(); },
     }, e.titel)));
   }
 
@@ -287,6 +287,7 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
     const strassen = state.art === 'strassen';
     flussAuto = false;
     if (!aktiv.length) {
+      info.zeige({ wert: '–', text: 'Namensmuster eingeben' });
       ergebnis.replaceChildren(h('p', { class: 'muted' }, strassen
         ? 'Gib mindestens drei Buchstaben ein, zum Beispiel -gasse oder Goethe.'
         : 'Gib mindestens zwei Buchstaben ein, zum Beispiel -hausen oder Neu-.'));
@@ -294,14 +295,21 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
     }
     const summe = aktiv.reduce((s, g) => s + g.anzahl, 0);
     const teile = [];
+    const anteil = (100 * summe) / gesamt;
+    const anteilText = `${anteil < 0.1 ? 'weniger als 0,1' : fmt1(anteil)} % aller ${sache}`;
+    info.zeige({
+      wert: fmtInt(summe),
+      einheit: `${strassen ? 'Straßen' : summe === 1 ? 'Ort' : 'Orte'} mit ${aktiv.map((g) => g.muster).join(', ')}`,
+      text: [summe ? anteilText : 'Kein Treffer', strassen && aktiv[0].namen > 1 && aktiv.length === 1 ? `${fmtInt(aktiv[0].namen)} Namen` : ''].filter(Boolean).join(' · '),
+      farbe: aktiv[0].farbe,
+    });
 
     if (aktiv.length === 1) {
       const g = aktiv[0];
-      const anteil = (100 * summe) / gesamt;
-      teile.push(h('div', { class: 'ergebnis' },
+      teile.push(h('div', { class: 'ergebnis ergebnis-pille' },
         h('div', { class: 'zahl', style: `color:${g.farbe}` }, fmtInt(summe)),
         h('p', { class: 'zahl-text' }, strassen ? 'Straßen passen' : summe === 1 ? 'Ort passt' : 'Orte passen', ' auf ', h('strong', {}, g.muster),
-          summe ? ` – ${anteil < 0.1 ? 'weniger als 0,1' : fmt1(anteil)} % aller ${sache}.` : '.',
+          summe ? ` – ${anteilText}.` : '.',
           strassen && g.namen > 1 ? ` Dahinter stecken ${fmtInt(g.namen)} verschiedene Namen.` : '')));
     } else {
       teile.push(h('ul', { class: 'legende' }, aktiv.map((g) => h('li', {},
@@ -347,7 +355,7 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
       teile.push(h('div', { class: 'abschnitt' }, h('h2', {}, strassen ? 'Die häufigsten' : 'Die bekanntesten')));
       teile.push(h('div', { class: 'chips' }, bekannte.map((b) => h('button', {
         type: 'button', class: 'chip chip-ort', style: `--punkt:${b.farbe}`, disabled: b.lat == null,
-        onclick: () => map?.flyTo({ center: [b.lon, b.lat], zoom: 10.5 }),
+        onclick: () => { zeigeKarte(); map?.flyTo({ center: [b.lon, b.lat], zoom: 10.5 }); },
       }, b.text))));
     }
     ergebnis.replaceChildren(...teile);
@@ -394,10 +402,15 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
+  function zeigeDeutschland() {
+    map.setPadding(kartenRand(mapEl)); // Deutschland in den sichtbaren Teil der Karte rücken
+    map.fitBounds(DEUTSCHLAND, { padding: 24, animate: false });
+  }
+
   function baueKarte() {
     karte = erstelleKarte({ container: mapEl, center: [10.4, 51.2], zoom: 5, onStil: () => { ebenen(); zeichne(); } });
     map = karte.map;
-    map.fitBounds(DEUTSCHLAND, { padding: 24, animate: false });
+    zeigeDeutschland();
     const zeigeTip = (e) => {
       const f = e.features[0];
       map.getCanvas().style.cursor = 'pointer';
@@ -442,10 +455,13 @@ export function mountOrtsnamen({ panel, mapEl, params, setParams }) {
     mapEl.replaceChildren(h('p', { class: 'karten-fehler' }, 'Die Karte konnte nicht geladen werden. Wurde pipeline/30_basiskarte.py ausgeführt?'));
   }
 
+  const abmelden = beiLayoutwechsel(() => { map?.resize(); if (map) zeigeDeutschland(); });
+
   return {
     onTheme() { karteBereit = false; karte?.wechsleTheme(); aktualisiere(); },
     destroy() {
       destroyed = true;
+      abmelden();
       clearTimeout(timer);
       tip.remove();
       map?.remove();

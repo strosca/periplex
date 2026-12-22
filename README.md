@@ -72,6 +72,12 @@ Lokal nimmt der Server ohne weitere Einstellung den Ordner `daten/` im Projekt. 
 
 `tools/browser_check.py` öffnet eine Seite in Edge oder Chrome ohne Fenster, gibt Konsolenfehler aus und speichert einen Screenshot (`pip install websocket-client`).
 
+### Handy-Ansicht und Web-App
+
+Bis 820 px Breite liegt die Karte vollflächig im Hintergrund; Navigation, Knöpfe und die Info-Pille mit der wichtigsten Zahl schweben darüber (`web/css/app.css`, letzter Abschnitt). Hier scrollt die Seite selbst, nicht das Panel.
+
+iOS 26 zeichnet den oberen Rand von Web-Apps auf dem Home-Bildschirm weich, solange dort kein festes, deckendes Element über die ganze Breite steht. Dafür gibt es `.statusleiste` in `index.html`. Damit das so bleibt: kein `backdrop-filter` und keine Transparenz auf dieser Leiste, und kein `apple-mobile-web-app-status-bar-style` mit `black-translucent`.
+
 ## Datenpipeline
 
 Alle Daten werden von Skripten geladen und aufbereitet. Die Skripte laufen auf dem eigenen Rechner; auf den Server kommen nur die Ergebnisse.

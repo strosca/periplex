@@ -55,6 +55,10 @@ export function erstelleSuche({ placeholder, finde, onWahl }) {
       zeige();
     }
   });
+  // Auf dem Handy nach oben holen, damit die Treffer nicht hinter der Tastatur liegen
+  input.addEventListener('focus', () => {
+    if (matchMedia('(max-width: 820px)').matches) setTimeout(() => input.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+  });
   input.addEventListener('blur', () => setTimeout(() => { treffer = []; zeige(); }, 150));
 
   return h('div', { class: 'search-field' }, input, liste);
